@@ -1,3 +1,4 @@
+const mapboxToken = 'MAPBOX_TOKEN_REMOVED';
 var levelMap, fixedPosMap;
 var epsilon;
 var activeLevel = "medium";
@@ -180,7 +181,7 @@ function initLevelMap() {
 
 	// geocoder control
 	if(!Browser.capabilities.isAndroid()) // not enough space on smartphones, better have a cleaner interface
-		L.control.geocoder('mapzen-yHD9V2E', {
+		L.control.geocoder(mapboxToken, {
 			markers: false,
 			autocomplete: false
 		}).on('highlight', handleChangePosEvent)
@@ -245,7 +246,7 @@ function initFixedPosMap() {
 
 		// geocoder control
 		if(!Browser.capabilities.isAndroid()) // not enough space on smartphones, better have a cleaner interface
-			L.control.geocoder('mapzen-yHD9V2E', {
+			L.control.geocoder(mapboxToken, {
 				markers: false,
 				autocomplete: false
 			}).on('results', function(e) {
