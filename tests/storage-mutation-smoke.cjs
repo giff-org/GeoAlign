@@ -92,8 +92,6 @@ context.importScripts = (...paths) => {
   importedScripts.push(...paths);
 
   for (const scriptPath of paths) {
-    if (scriptPath === 'background/statistics.js') continue;
-
     vm.runInContext(fs.readFileSync(path.join('js', scriptPath), 'utf8'), context, { filename: scriptPath });
   }
 };
@@ -102,7 +100,7 @@ vm.runInContext(fs.readFileSync('js/background.js', 'utf8'), context, {
   filename: 'background.js',
 });
 
-assert.deepEqual(importedScripts, ['background/statistics.js', 'common.js', 'background/main.js']);
+assert.deepEqual(importedScripts, ['ip-lookup.js', 'i18n.js', 'common.js', 'background/main.js']);
 assert.equal(messageListeners.length, 1);
 
 function send(method, args = []) {
@@ -140,7 +138,7 @@ function send(method, args = []) {
   assert.equal(stored.global.cachedPos.medium.position.coords.latitude, 1);
 
   const invalid = await send('upsertFixedPositionBookmark', [null, 'Invalid', { latitude: 91, longitude: 0 }]);
-  assert.match(invalid.error, /invalid/);
+  assert.equal(invalid.error, 'selectedInvalid');
 
   const home = await send('upsertFixedPositionBookmark', [null, 'Home', { latitude: 35.7219, longitude: 51.3347 }]);
   assert.equal(home.error, undefined);
@@ -148,7 +146,7 @@ function send(method, args = []) {
   assert.equal(stored.global.fixedPos.latitude, 35.7219);
 
   const duplicate = await send('upsertFixedPositionBookmark', [null, 'home', { latitude: 1, longitude: 2 }]);
-  assert.match(duplicate.error, /already exists/);
+  assert.equal(duplicate.error, 'duplicateName');
   assert.equal(stored.global.savedFixedPositions.length, 1);
 
   const office = await send('upsertFixedPositionBookmark', [home.bookmark.id, 'Office', { latitude: 52.52, longitude: 13.405 }]);
@@ -161,7 +159,7 @@ function send(method, args = []) {
 
   stored.global.savedFixedPositions[0].latitude = 91;
   const corrupted = await send('activateFixedPositionBookmark', [home.bookmark.id]);
-  assert.match(corrupted.error, /invalid/);
+  assert.equal(corrupted.error, 'selectedInvalid');
   stored.global.savedFixedPositions[0].latitude = 52.52;
 
   const deleted = await send('deleteFixedPositionBookmark', [home.bookmark.id]);

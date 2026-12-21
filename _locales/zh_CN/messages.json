@@ -1,0 +1,479 @@
+{
+  "extensionName": {
+    "message": "Location Guard（V3）"
+  },
+  "extensionDescription": {
+    "message": "隐藏网站获取的地理位置。"
+  },
+  "actionTitle": {
+    "message": "Location Guard（V3）"
+  },
+  "options": {
+    "message": "选项"
+  },
+  "levels": {
+    "message": "隐私级别"
+  },
+  "fixedLocation": {
+    "message": "固定位置"
+  },
+  "savedLocations": {
+    "message": "常用位置"
+  },
+  "language": {
+    "message": "界面语言"
+  },
+  "auto": {
+    "message": "自动（跟随浏览器）"
+  },
+  "english": {
+    "message": "English"
+  },
+  "simplifiedChinese": {
+    "message": "简体中文"
+  },
+  "queryCurrentIP": {
+    "message": "查询当前 IP 位置"
+  },
+  "applyFixed": {
+    "message": "应用到固定位置"
+  },
+  "applyAndDefault": {
+    "message": "应用并设为默认固定位置"
+  },
+  "applyAndSave": {
+    "message": "应用并保存为常用位置"
+  },
+  "currentIPQuick": {
+    "message": "按当前 IP 快捷定位"
+  },
+  "privacyIP": {
+    "message": "点击后将向第三方查询当前出口 IP。结果是 IP 粗略定位，不是 GPS。"
+  },
+  "ip": {
+    "message": "IP"
+  },
+  "location": {
+    "message": "归属地"
+  },
+  "coordinates": {
+    "message": "经纬度"
+  },
+  "isp": {
+    "message": "ISP/组织"
+  },
+  "timezone": {
+    "message": "时区"
+  },
+  "source": {
+    "message": "数据源"
+  },
+  "fetchedAt": {
+    "message": "查询时间"
+  },
+  "currentMode": {
+    "message": "当前保护级别"
+  },
+  "retry": {
+    "message": "重试"
+  },
+  "useGeoJS": {
+    "message": "改用 GeoJS"
+  },
+  "useIPinfo": {
+    "message": "改用 IPinfo"
+  },
+  "openOptions": {
+    "message": "在选项页打开"
+  },
+  "errorTimeout": {
+    "message": "请求超时"
+  },
+  "errorNetwork": {
+    "message": "网络错误"
+  },
+  "errorRate": {
+    "message": "服务请求次数已达上限"
+  },
+  "errorHTTP": {
+    "message": "服务返回错误"
+  },
+  "errorInvalid": {
+    "message": "服务返回的数据无效"
+  },
+  "errorCoordinates": {
+    "message": "服务返回的坐标无效"
+  },
+  "faqGeneralTitle": {
+    "message": "Location Guard 是什么？"
+  },
+  "faqGeneral1": {
+    "message": "网站可以通过 JavaScript 请求浏览器提供位置。允许访问后，浏览器会检测位置并交给网站。"
+  },
+  "faqGeneral2": {
+    "message": "Location Guard 会拦截这一流程，在位置交给网站前加入随机噪声。"
+  },
+  "faqGeneral3": {
+    "message": "打开演示页、在线地理定位演示或地图服务，即可查看 Location Guard 的效果。"
+  },
+  "onlineDemo": {
+    "message": "在线演示"
+  },
+  "faqPrivacyTitle": {
+    "message": "Location Guard 提供怎样的隐私保护？"
+  },
+  "faqPrivacy1": {
+    "message": "Location Guard 通过为上报位置加入可信的随机噪声来保护选定区域。"
+  },
+  "faqPrivacy2": {
+    "message": "网站仍可能利用背景信息推测真实位置。必要时请选择更高隐私级别或拒绝位置访问。"
+  },
+  "warning": {
+    "message": "警告"
+  },
+  "faqLevelsTitle": {
+    "message": "什么是隐私级别？"
+  },
+  "faqLevels1": {
+    "message": "级别越高，加入的噪声越多，保护范围越大，但可能降低定位服务的可用性。"
+  },
+  "faqLevels2": {
+    "message": "你可以为所有网站或指定网站选择级别。"
+  },
+  "faqLevels3": {
+    "message": "在以下页面配置每个级别："
+  },
+  "faqLevels4": {
+    "message": "调整保护范围和精度。"
+  },
+  "faqFixedTitle": {
+    "message": "什么是固定位置？"
+  },
+  "faqFixed1": {
+    "message": "固定位置始终上报预先设定的坐标。它能最大程度独立于真实位置，但会牺牲精度。"
+  },
+  "faqFixed2": {
+    "message": "在以下页面修改："
+  },
+  "faqFixed3": {
+    "message": "并保存常用地点以便再次使用。"
+  },
+  "faqFixed4": {
+    "message": "启用“固定位置停用定位”后，浏览器不会执行定位查询，也不会显示定位权限对话框。"
+  },
+  "faqIpTitle": {
+    "message": "使用 Location Guard 时，网站为什么仍能检测位置？"
+  },
+  "faqIp1": {
+    "message": "有些网站会根据你的"
+  },
+  "faqIp2": {
+    "message": "进行位置估算。IP 定位通常只是城市或邮政区域级别的粗略结果。"
+  },
+  "faqIp3": {
+    "message": "Location Guard 保护浏览器定位，不会隐藏 IP 地址。如需隐藏 IP，请使用匿名通信系统。"
+  },
+  "faqIp4": {
+    "message": "IP 快捷定位功能需要明确点击，只有点击后才会把当前代理或 VPN 出口 IP 发送给所选服务商。"
+  },
+  "faqInfoTitle": {
+    "message": "Location Guard 如何使用我的信息？"
+  },
+  "faqInfo1": {
+    "message": "保护逻辑在本地运行。扩展不会把浏览器检测到的位置发送到 Location Guard 服务器。"
+  },
+  "faqInfo2": {
+    "message": "地图从 OpenStreetMap 加载瓦片，地址搜索使用 OpenRouteService。查看地图可能让这些服务商看到所请求的瓦片区域。"
+  },
+  "faqInfo3": {
+    "message": "扩展不会保存真实位置。虚假位置可能短暂缓存，以避免围绕真实位置反复采样。"
+  },
+  "faqTechnologyTitle": {
+    "message": "Location Guard 基于什么技术？"
+  },
+  "faqTechnology1": {
+    "message": "Location Guard 基于 École Polytechnique、CNRS 和 Inria 的研究，采用地理不可区分性技术。"
+  },
+  "faqTechnology2": {
+    "message": "该机制从二维拉普拉斯分布中抽取噪声。详情请阅读"
+  },
+  "faqTechnology3": {
+    "message": "研究论文。"
+  },
+  "reportVersion": {
+    "message": "研究论文"
+  },
+  "chooseSaved": {
+    "message": "选择常用位置"
+  },
+  "couldNotActivate": {
+    "message": "无法启用常用位置。"
+  },
+  "locationUpdated": {
+    "message": "常用位置已更新。"
+  },
+  "locationSaved": {
+    "message": "位置已保存。"
+  },
+  "locationDeleted": {
+    "message": "常用位置已删除。"
+  },
+  "savedNoLongerExists": {
+    "message": "所选常用位置已不存在。"
+  },
+  "selectedInvalid": {
+    "message": "所选位置无效。"
+  },
+  "enterName": {
+    "message": "请输入位置名称。"
+  },
+  "duplicateName": {
+    "message": "已存在同名常用位置。"
+  },
+  "usingSaved": {
+    "message": "正在使用常用位置：$1"
+  },
+  "deleteConfirm": {
+    "message": "要删除常用位置“$1”吗？"
+  },
+  "restoreConfirm": {
+    "message": "确定要恢复默认选项吗？"
+  },
+  "cacheDeleted": {
+    "message": "位置缓存已删除"
+  },
+  "dontCache": {
+    "message": "不缓存"
+  },
+  "minute": {
+    "message": "分钟"
+  },
+  "minutes": {
+    "message": "分钟"
+  },
+  "hour": {
+    "message": "小时"
+  },
+  "hours": {
+    "message": "小时"
+  },
+  "protectionArea": {
+    "message": "保护范围（红色）"
+  },
+  "accuracyArea": {
+    "message": "精度（蓝色）"
+  },
+  "hypothetical": {
+    "message": "围绕某个假设位置。"
+  },
+  "mapChange": {
+    "message": "点击地图或拖动标记即可更改位置。"
+  },
+  "showCurrent": {
+    "message": "以显示当前位置。"
+  },
+  "fixedMapInfo": {
+    "message": "这是隐私级别设为“使用固定位置”时上报的位置。"
+  },
+  "fixedMapChange": {
+    "message": "点击地图或拖动标记即可设置新的固定位置。"
+  },
+  "defaultLocationName": {
+    "message": "IP 位置"
+  },
+  "demoError": {
+    "message": "获取位置时发生以下错误：\\n\\n$1"
+  },
+  "demoInstalled": {
+    "message": "Location Guard 已成功安装。"
+  },
+  "demoIllustrates": {
+    "message": "本演示将介绍使用方法。"
+  },
+  "demoAsk": {
+    "message": "点击按钮后，演示会请求浏览器提供位置。"
+  },
+  "pressIt": {
+    "message": "请点击！"
+  },
+  "demoPermission": {
+    "message": "要继续，请允许访问位置。"
+  },
+  "demoFixed": {
+    "message": "Location Guard 已将其替换为你配置的固定位置。"
+  },
+  "demoReal": {
+    "message": "Location Guard 未修改该位置。"
+  },
+  "demoNoise": {
+    "message": "Location Guard 加入了噪声，使位置不再十分精确。"
+  },
+  "demoDisclosed": {
+    "message": "这是浏览器披露的位置。"
+  },
+  "demoTryMore": {
+    "message": "点击图标尝试更多选项。"
+  },
+  "showRequest": {
+    "message": "表示已发起位置请求。"
+  },
+  "activeExtension": {
+    "message": "表示 Location Guard 正在运行。"
+  },
+  "search": {
+    "message": "搜索"
+  },
+  "reset": {
+    "message": "重置"
+  },
+  "noResults": {
+    "message": "没有找到结果。"
+  },
+  "geocoder403": {
+    "message": "此搜索功能需要有效的 API 密钥。"
+  },
+  "geocoder404": {
+    "message": "找不到搜索服务。"
+  },
+  "geocoder408": {
+    "message": "搜索服务响应超时，请稍后重试。"
+  },
+  "geocoder429": {
+    "message": "请求过多，请稍后重试。"
+  },
+  "geocoder500": {
+    "message": "搜索服务暂时不可用，请稍后重试。"
+  },
+  "geocoder502": {
+    "message": "连接已断开，请稍后重试。"
+  },
+  "geocoderDefault": {
+    "message": "搜索服务出现问题。"
+  },
+  "locateTitle": {
+    "message": "显示我的位置"
+  },
+  "locateOutside": {
+    "message": "你似乎位于地图范围之外"
+  },
+  "demo": {
+    "message": "演示"
+  },
+  "faq": {
+    "message": "常见问题"
+  },
+  "copy": {
+    "message": "复制坐标"
+  },
+  "useFixed": {
+    "message": "使用固定位置"
+  },
+  "defaultLevel": {
+    "message": "默认级别"
+  },
+  "real": {
+    "message": "使用真实位置"
+  },
+  "high": {
+    "message": "高"
+  },
+  "medium": {
+    "message": "中"
+  },
+  "low": {
+    "message": "低"
+  },
+  "realTitle": {
+    "message": "正在使用真实位置"
+  },
+  "fixedTitle": {
+    "message": "正在使用固定位置"
+  },
+  "close": {
+    "message": "关闭"
+  },
+  "pauseLocation": {
+    "message": "暂停 Location Guard"
+  },
+  "resumeLocation": {
+    "message": "恢复 Location Guard"
+  },
+  "pausedTitle": {
+    "message": "Location Guard 已暂停"
+  },
+  "privacyTitle": {
+    "message": "隐私级别：$1"
+  },
+  "queryFailed": {
+    "message": "查询失败"
+  },
+  "deleteCache": {
+    "message": "删除虚假位置缓存"
+  },
+  "restoreDefaults": {
+    "message": "恢复默认选项"
+  },
+  "reportIssue": {
+    "message": "报告问题"
+  },
+  "accuracyHelp": {
+    "message": "根据加入噪声的程度调整上报精度"
+  },
+  "protectionLabel": {
+    "message": "保护范围："
+  },
+  "accuracyLabel": {
+    "message": "精度："
+  },
+  "cacheLabel": {
+    "message": "位置缓存时间："
+  },
+  "permissionWarning": {
+    "message": "这也会停用定位权限对话框"
+  },
+  "fixedLocationLabel": {
+    "message": "固定位置："
+  },
+  "update": {
+    "message": "更新"
+  },
+  "selectSaved": {
+    "message": "选择常用位置……"
+  },
+  "saveNew": {
+    "message": "存为常用位置"
+  },
+  "exampleHome": {
+    "message": "例如：家"
+  },
+  "setLevelFor": {
+    "message": "设置级别"
+  },
+  "name": {
+    "message": "名称"
+  },
+  "hideIcon": {
+    "message": "隐藏图标"
+  },
+  "pause": {
+    "message": "暂停"
+  },
+  "delete": {
+    "message": "删除"
+  },
+  "savedLocation": {
+    "message": "常用位置"
+  },
+  "updateAccuracy": {
+    "message": "更新精度"
+  },
+  "siteModeUnavailable": {
+    "message": "此标签页无法切换站点固定模式，已保存固定位置。"
+  },
+  "fixedLocationNoAPI": {
+    "message": "固定位置会停用定位"
+  },
+  "applyAndFixSite": {
+    "message": "应用并固定当前站点"
+  }
+}

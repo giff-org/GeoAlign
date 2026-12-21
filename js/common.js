@@ -82,6 +82,7 @@ globalThis.LocationGuard = (function () {
       //
       _default: {
         paused: false,
+        language: 'auto',
         hideIcon: false,
         cachedPos: {},
         fixedPos: {
@@ -423,6 +424,7 @@ globalThis.LocationGuard = (function () {
       state = state || { callUrl: '', apiCalls: 0 };
 
       const st = await Browser.storage.get();
+      if (globalThis.LocationGuardI18n && globalThis.LocationGuardI18n.loadMessages) await globalThis.LocationGuardI18n.loadMessages(st.language || 'auto');
       var domain = Util.extractDomain(state.callUrl);
       var level = st.domainLevel[domain] || st.defaultLevel;
 
@@ -432,8 +434,8 @@ globalThis.LocationGuard = (function () {
         defaultPrivate: !st.paused && st.defaultLevel != 'real',
         apiCalls: state.apiCalls,
         title:
-          'Location Guard\n' +
-          (st.paused ? 'Paused' : level == 'real' ? 'Using your real location' : level == 'fixed' ? 'Using a fixed location' : 'Privacy level: ' + level),
+          (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('extensionName') : 'Location Guard') + '\n' +
+          (st.paused ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('pausedTitle') : 'Paused') : level == 'real' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('realTitle') : 'Using your real location') : level == 'fixed' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('fixedTitle') : 'Using a fixed location') : (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('privacyTitle', [level]) : 'Privacy level: ' + level)),
       };
       return info;
     },
@@ -714,16 +716,32 @@ globalThis.LocationGuard = (function () {
     return [16, 19, 32, 38, 128];
   };
 
+  function sanitizeLogValue(value, key, seen) {
+    if (/^(ip|latitude|longitude|lastIpLookup|fixedPos|cachedPos|coords|position)$/i.test(String(key || ''))) return '[redacted]';
+    if (!value || typeof value != 'object') return value;
+    seen = seen || new WeakSet();
+    if (seen.has(value)) return '[Circular]';
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) return value.map(function (item) { return sanitizeLogValue(item, '', seen); });
+      var safe = {};
+      Object.keys(value).forEach(function (name) { safe[name] = sanitizeLogValue(value[name], name, seen); });
+      return safe;
+    } finally {
+      seen.delete(value);
+    }
+  }
+
+  Browser._sanitizeLogValue = sanitizeLogValue;
+
   Browser.log = function () {
     if (!Browser.capabilities.isDebugging()) return;
-
-    console.log.apply(console, arguments);
-
+    var safeArgs = Array.prototype.map.call(arguments, function (value) { return sanitizeLogValue(value); });
+    console.log.apply(console, safeArgs);
     if (Browser.capabilities.logInBackgroundPage()) {
       var bp;
       if (browser.extension && browser.extension.getBackgroundPage) bp = browser.extension.getBackgroundPage();
-
-      if (bp && bp.console != console) bp.console.log.apply(bp.console, arguments);
+      if (bp && bp.console != console) bp.console.log.apply(bp.console, safeArgs);
     }
   };
 

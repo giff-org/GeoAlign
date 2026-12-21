@@ -8,8 +8,8 @@ const contentFiles = fs
   .filter((name) => name.endsWith('.js'))
   .sort();
 
-assert.equal(manifest.content_scripts.length, 3, 'the manifest must keep its three content-script entries');
-assert.deepEqual(contentFiles, ['content.js', 'main-world.js', 'statistics.js']);
+assert.equal(manifest.content_scripts.length, 2, 'the manifest must keep its three content-script entries');
+assert.deepEqual(contentFiles, ['content.js', 'main-world.js']);
 
 for (const file of ['js/content/content.js', 'js/content/main-world.js']) {
   const source = fs.readFileSync(file, 'utf8').trimStart();
@@ -22,12 +22,10 @@ const firstPartyFiles = [
   'js/background/main.js',
   'js/content/content.js',
   'js/content/main-world.js',
-  'js/content/statistics.js',
   'js/gui/demo.js',
   'js/gui/faq.js',
   'js/gui/options.js',
   'js/gui/popup.js',
-  'js/background/statistics.js',
 ];
 
 for (const file of firstPartyFiles) {

@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
   <head>
-    <title>Location Guard</title>
+    <title data-i18n="extensionName">Location Guard</title>
     <meta charset="utf-8" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/options.css" />
 
     <script src="js/common.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/vendor/jquery.js"></script>
     <script src="js/vendor/jquery-migrate.js"></script>
     <script src="js/vendor/jquery-mobile.js"></script>
@@ -27,7 +28,7 @@
     <div data-role="page" id="demo" data-title="Location Guard" class="page">
       <div data-role="header">
         <a href="#left-panel" class="ui-btn ui-btn-icon-notext ui-icon-bars"></a>
-        <h1>Location Guard Demo</h1>
+        <h1 data-i18n="demo">Location Guard Demo</h1>
       </div>
 
       <div role="main" class="ui-content no-space">
@@ -41,12 +42,12 @@
 
     <div data-role="panel" id="left-panel" data-position="left" data-display="overlay" data-theme="a">
       <ul data-role="listview">
-        <li data-icon="none" class="menu-title" data-theme="b">Location Guard</li>
-        <li data-icon="gear"><a href="options.html#options">Options</a></li>
-        <li data-icon="eye"><a href="options.html#levels">Privacy Levels</a></li>
-        <li data-icon="location"><a href="options.html#fixedPos">Fixed Location</a></li>
-        <li data-icon="info"><a href="faq.html#general">FAQ</a></li>
-        <li data-icon="navigation"><a id="demo-link">Demo</a></li>
+        <li data-icon="none" class="menu-title" data-theme="b" data-i18n="extensionName">Location Guard</li>
+        <li data-icon="gear"><a href="options.html#options" data-i18n="options">Options</a></li>
+        <li data-icon="eye"><a href="options.html#levels" data-i18n="levels">Privacy Levels</a></li>
+        <li data-icon="location"><a href="options.html#fixedPos" data-i18n="fixedLocation">Fixed Location</a></li>
+        <li data-icon="info"><a href="faq.html#general" data-i18n="faq">FAQ</a></li>
+        <li data-icon="navigation"><a id="demo-link" data-i18n="demo">Demo</a></li>
       </ul>
     </div>
     <!-- /panel -->

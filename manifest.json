@@ -1,5 +1,5 @@
 {
-  "name": "Location Guard (V3)",
+  "name": "__MSG_extensionName__",
   "manifest_version": 3,
   "version": "3.1.1",
   "action": {
@@ -7,12 +7,12 @@
       "128": "images/pin_128.png"
     },
     "default_popup": "popup.html",
-    "default_title": "Location Guard (V3)"
+    "default_title": "__MSG_actionTitle__"
   },
   "background": {
     "service_worker": "js/background.js"
   },
-  "description": "Hide your geographic location from websites.",
+  "description": "__MSG_extensionDescription__",
   "homepage_url": "https://github.com/mrfanii/Location-Guard-V3",
   "icons": {
     "128": "images/pin_128.png"
@@ -21,12 +21,20 @@
     "open_in_tab": true,
     "page": "options.html"
   },
-  "permissions": ["storage"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["js/content/main-world.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "js/content/main-world.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
@@ -34,18 +42,20 @@
       "world": "MAIN"
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["js/common.js", "js/content/content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "js/i18n.js",
+        "js/common.js",
+        "js/content/content.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
       "match_origin_as_fallback": true,
       "world": "ISOLATED"
-    },
-    {
-      "matches": ["<all_urls>"],
-      "js": ["js/content/statistics.js"],
-      "run_at": "document_start"
     }
-  ]
+  ],
+  "default_locale": "en"
 }

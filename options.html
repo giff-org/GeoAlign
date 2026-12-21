@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
   <head>
-    <title>Location Guard</title>
+    <title data-i18n="extensionName">Location Guard</title>
     <meta charset="utf-8" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/options.css" />
 
     <script src="js/common.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/vendor/jquery.js"></script>
     <script src="js/vendor/jquery-migrate.js"></script>
     <script src="js/vendor/jquery-mobile.js"></script>
@@ -25,33 +26,35 @@
     <div data-role="page" id="options" data-title="Location Guard" class="page">
       <div data-role="header">
         <a href="#left-panel" class="ui-btn ui-btn-icon-notext ui-icon-bars"></a>
-        <h1>Options</h1>
+        <h1 data-i18n="options">Options</h1>
       </div>
 
       <div role="main" class="ui-content">
-        Default level:
+        <label for="language"><span data-i18n="language">Language</span></label>
+        <select id="language"><option value="auto" data-i18n="auto">Automatic (browser language)</option><option value="en" data-i18n="english">English</option><option value="zh_CN" data-i18n="simplifiedChinese">Simplified Chinese</option></select>
+        <span data-i18n="defaultLevel">Default level:</span>
         <select id="defaultLevel">
-          <option value="fixed">Use fixed location</option>
-          <option value="high">High</option>
-          <option value="medium" selected>Medium</option>
-          <option value="low">Low</option>
-          <option value="real">Use real location</option>
+          <option value="fixed" data-i18n="useFixed">Use fixed location</option>
+          <option value="high" data-i18n="high">High</option>
+          <option value="medium" selected data-i18n="medium">Medium</option>
+          <option value="low" data-i18n="low">Low</option>
+          <option value="real" data-i18n="real">Use real location</option>
         </select>
         <div data-role="controlgroup">
-          <label><input id="paused" type="checkbox" />Pause</label>
-          <label><input id="hideIcon" type="checkbox" />Hide icon</label>
+          <label><input id="paused" type="checkbox" /><span data-i18n="pause">Pause</span></label>
+          <label><input id="hideIcon" type="checkbox" /><span data-i18n="hideIcon">Hide icon</span></label>
           <label
-            ><input id="updateAccuracy" type="checkbox" />Update accuracy
-            <p class="small-font no-space">adapts the reported accuracy to the amount of added noise</p></label
+            ><input id="updateAccuracy" type="checkbox" /><span data-i18n="updateAccuracy">Update accuracy</span>
+            <p class="small-font no-space" data-i18n="accuracyHelp">adapts the reported accuracy to the amount of added noise</p></label
           >
         </div>
         <div data-role="controlgroup">
-          <button class="ui-btn" id="deleteCache">Delete fake location cache</button>
-          <button class="ui-btn" id="restoreDefaults">Restore default options</button>
+          <button class="ui-btn" id="deleteCache" data-i18n="deleteCache">Delete fake location cache</button>
+          <button class="ui-btn" id="restoreDefaults" data-i18n="restoreDefaults">Restore default options</button>
         </div>
         <div data-role="controlgroup">
-          <button class="ui-btn showFAQ" faq="general">What is Location Guard?</button>
-          <button class="ui-btn reportIssue" faq="general">Report an issue</button>
+          <button class="ui-btn showFAQ" faq="general" data-i18n="faqGeneralTitle">What is Location Guard?</button>
+          <button class="ui-btn reportIssue" faq="general" data-i18n="reportIssue">Report an issue</button>
         </div>
       </div>
     </div>
@@ -60,31 +63,31 @@
     <div data-role="page" id="levels" data-title="Location Guard" class="page">
       <div data-role="header">
         <a href="#left-panel" class="flat-btn ui-btn ui-btn-icon-notext ui-icon-bars"></a>
-        <h1>Privacy Levels</h1>
+        <h1 data-i18n="levels">Privacy Levels</h1>
       </div>
 
       <div role="main" class="ui-content no-space">
         <div id="activeLevel" data-role="navbar">
           <ul>
-            <li><a level="low" href="#">Low</a></li>
-            <li><a level="medium" href="#" class="ui-btn-active">Medium</a></li>
-            <li><a level="high" href="#">High</a></li>
+            <li><a level="low" href="#" data-i18n="low">Low</a></li>
+            <li><a level="medium" href="#" class="ui-btn-active" data-i18n="medium">Medium</a></li>
+            <li><a level="high" href="#" data-i18n="high">High</a></li>
           </ul>
         </div>
         <div class="ui-bar">
           <div class="no-space">
             <p style="float: left" class="no-space">
-              Protection: <b><span id="radius"></span> m</b>
+              <span data-i18n="protectionLabel">Protection:</span> <b><span id="radius"></span> m</b>
             </p>
             <p style="float: right" class="no-space">
-              Accuracy: <b><span id="accuracy"></span> m</b>
+              <span data-i18n="accuracyLabel">Accuracy:</span> <b><span id="accuracy"></span> m</b>
             </p>
             <p style="clear: both"></p>
           </div>
           <div id="setRadius" class="slider"></div>
 
           <div class="no-space">
-            Cache location for: <b><span id="cacheTime"></span></b>
+            <span data-i18n="cacheLabel">Cache location for:</span> <b><span id="cacheTime"></span></b>
           </div>
           <div id="setCacheTime" class="slider"></div>
         </div>
@@ -97,38 +100,38 @@
     <div data-role="page" id="fixedPos" data-title="Location Guard" class="page">
       <div data-role="header">
         <a href="#left-panel" class="flat-btn ui-btn ui-btn-icon-notext ui-icon-bars"></a>
-        <h1>Fixed Location</h1>
+        <h1 data-i18n="fixedLocation">Fixed Location</h1>
       </div>
 
       <div role="main" class="ui-content no-space">
+        <div id="fixedPosCoordinates" role="status"><span data-i18n="coordinates">Coordinates</span>: <code id="fixedPosCoordinatesValue"></code> <button id="copyFixedPos" class="ui-btn" data-i18n="copy">Copy coordinates</button></div>
+        <div id="ipLookupCard" data-role="collapsible" data-mini="true"><h2 data-i18n="currentIPQuick">Quick locate by current IP</h2><p data-i18n="privacyIP">Clicking this sends your current exit IP to a third party. This is approximate IP location, not GPS.</p><button id="lookupIp" class="ui-btn" data-i18n="queryCurrentIP">Query current IP location</button><div id="ipLookupResult"></div><div id="ipLookupActions" style="display:none"><button id="applyIpFixed" class="ui-btn" data-i18n="applyFixed">Apply to fixed location</button><button id="applyIpDefault" class="ui-btn" data-i18n="applyAndDefault">Apply and make default fixed location</button><input id="ipBookmarkName" placeholder="Location name"/><button id="applyIpBookmark" class="ui-btn" data-i18n="applyAndSave">Apply and save as saved location</button></div><div id="ipLookupError" role="alert"></div><button id="retryIp" class="ui-btn" data-i18n="retry">Retry</button><button id="lookupGeoJS" class="ui-btn" data-i18n="useGeoJS">Use GeoJS</button><button id="lookupIPinfo" class="ui-btn" data-i18n="useIPinfo">Use IPinfo</button></div>
         <div id="fixedPosMap" class="flex"></div>
 
         <div id="fixedPosBookmarks" class="fixed-pos-bookmarks" data-role="collapsible" data-mini="true">
-          <h2>Saved locations</h2>
+          <h2 data-i18n="savedLocations">Saved locations</h2>
 
-          <label for="savedFixedPositions">Saved location</label>
+          <label for="savedFixedPositions" data-i18n="savedLocation">Saved location</label>
           <select id="savedFixedPositions">
-            <option value="">Select a saved location...</option>
+            <option value="" data-i18n="selectSaved">Select a saved location...</option>
           </select>
 
-          <label for="fixedPosBookmarkName">Name</label>
-          <input id="fixedPosBookmarkName" type="text" maxlength="80" autocomplete="off" placeholder="For example: Home" />
+          <label for="fixedPosBookmarkName" data-i18n="name">Name</label>
+          <input id="fixedPosBookmarkName" type="text" maxlength="80" autocomplete="off" placeholder="For example: Home" data-i18n-attr="placeholder:exampleHome" />
 
           <div data-role="controlgroup" data-type="horizontal" data-mini="true">
-            <button id="saveFixedPosBookmark" class="ui-btn">Save new</button>
-            <button id="updateFixedPosBookmark" class="ui-btn" disabled>Update</button>
-            <button id="deleteFixedPosBookmark" class="ui-btn" disabled>Delete</button>
+            <button id="saveFixedPosBookmark" class="ui-btn" data-i18n="saveNew">Save new</button>
+            <button id="updateFixedPosBookmark" class="ui-btn" disabled data-i18n="update">Update</button>
+            <button id="deleteFixedPosBookmark" class="ui-btn" disabled data-i18n="delete">Delete</button>
           </div>
 
           <p id="fixedPosBookmarkMessage" class="bookmark-message" role="status" aria-live="polite"></p>
         </div>
 
         <div data-role="controlgroup" class="no-space">
-          <label>
-            <input id="fixedPosNoAPI" type="checkbox" />Fixed location disables geolocation
-            <p class="small-font no-space"><b>warning: </b> this also disables the permission dialog</p>
-          </label>
-          <button class="ui-btn showFAQ" faq="fixed">What is a "fixed location"?</button>
+          <label><input id="fixedPosNoAPI" type="checkbox" /><span data-i18n="fixedLocationNoAPI">Fixed location disables geolocation</span></label>
+            <p class="small-font no-space"><b data-i18n="warning">warning:</b> <span data-i18n="permissionWarning">this also disables the permission dialog</span></p>
+          <button class="ui-btn showFAQ" faq="fixed" data-i18n="faqFixedTitle">What is a "fixed location"?</button>
         </div>
       </div>
     </div>
@@ -136,12 +139,12 @@
 
     <div data-role="panel" id="left-panel" data-position="left" data-display="overlay" data-theme="a">
       <ul data-role="listview">
-        <li data-icon="none" class="menu-title" data-theme="b">Location Guard</li>
-        <li data-icon="gear"><a href="#options">Options</a></li>
-        <li data-icon="eye"><a href="#levels">Privacy Levels</a></li>
-        <li data-icon="location"><a href="#fixedPos">Fixed Location</a></li>
-        <li data-icon="info"><a href="faq.html#general">FAQ</a></li>
-        <li data-icon="navigation"><a href="demo.html">Demo</a></li>
+        <li data-icon="none" class="menu-title" data-theme="b" data-i18n="extensionName">Location Guard</li>
+        <li data-icon="gear"><a href="#options" data-i18n="options">Options</a></li>
+        <li data-icon="eye"><a href="#levels" data-i18n="levels">Privacy Levels</a></li>
+        <li data-icon="location"><a href="#fixedPos" data-i18n="fixedLocation">Fixed Location</a></li>
+        <li data-icon="info"><a href="faq.html#general" data-i18n="faq">FAQ</a></li>
+        <li data-icon="navigation"><a href="demo.html" data-i18n="demo">Demo</a></li>
       </ul>
     </div>
     <!-- /panel -->

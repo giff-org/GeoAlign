@@ -1,0 +1,479 @@
+{
+  "extensionName": {
+    "message": "Location Guard (V3)"
+  },
+  "extensionDescription": {
+    "message": "Hide your geographic location from websites."
+  },
+  "actionTitle": {
+    "message": "Location Guard (V3)"
+  },
+  "options": {
+    "message": "Options"
+  },
+  "levels": {
+    "message": "Privacy Levels"
+  },
+  "fixedLocation": {
+    "message": "Fixed Location"
+  },
+  "savedLocations": {
+    "message": "Saved locations"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "auto": {
+    "message": "Automatic (browser language)"
+  },
+  "english": {
+    "message": "English"
+  },
+  "simplifiedChinese": {
+    "message": "Simplified Chinese"
+  },
+  "queryCurrentIP": {
+    "message": "Query current IP location"
+  },
+  "applyFixed": {
+    "message": "Apply to fixed location"
+  },
+  "applyAndDefault": {
+    "message": "Apply and make default fixed location"
+  },
+  "applyAndSave": {
+    "message": "Apply and save as saved location"
+  },
+  "currentIPQuick": {
+    "message": "Quick locate by current IP"
+  },
+  "privacyIP": {
+    "message": "Clicking this sends your current exit IP to a third party. This is approximate IP location, not GPS."
+  },
+  "ip": {
+    "message": "IP"
+  },
+  "location": {
+    "message": "Location"
+  },
+  "coordinates": {
+    "message": "Coordinates"
+  },
+  "isp": {
+    "message": "ISP/organization"
+  },
+  "timezone": {
+    "message": "Timezone"
+  },
+  "source": {
+    "message": "Data source"
+  },
+  "fetchedAt": {
+    "message": "Queried at"
+  },
+  "currentMode": {
+    "message": "Current protection level"
+  },
+  "retry": {
+    "message": "Retry"
+  },
+  "useGeoJS": {
+    "message": "Use GeoJS"
+  },
+  "useIPinfo": {
+    "message": "Use IPinfo"
+  },
+  "openOptions": {
+    "message": "Open in Options"
+  },
+  "errorTimeout": {
+    "message": "Request timed out"
+  },
+  "errorNetwork": {
+    "message": "Network error"
+  },
+  "errorRate": {
+    "message": "The service rate limit was reached"
+  },
+  "errorHTTP": {
+    "message": "The service returned an error"
+  },
+  "errorInvalid": {
+    "message": "The service returned invalid data"
+  },
+  "errorCoordinates": {
+    "message": "The service returned invalid coordinates"
+  },
+  "faqGeneralTitle": {
+    "message": "What is Location Guard?"
+  },
+  "faqGeneral1": {
+    "message": "Websites can ask the browser for your location through JavaScript. If you allow access, the browser detects it and gives it to the website."
+  },
+  "faqGeneral2": {
+    "message": "Location Guard intercepts this procedure and adds random noise before the location is given to a website."
+  },
+  "faqGeneral3": {
+    "message": "Try the demo page, an online geolocation demo, or a map service to see Location Guard in action."
+  },
+  "onlineDemo": {
+    "message": "Online demo"
+  },
+  "faqPrivacyTitle": {
+    "message": "What kind of privacy does Location Guard provide?"
+  },
+  "faqPrivacy1": {
+    "message": "Location Guard protects a selected area by adding plausible random noise to reported locations."
+  },
+  "faqPrivacy2": {
+    "message": "Websites may still use background knowledge to guess your real location. Choose a higher privacy level or deny location access when needed."
+  },
+  "warning": {
+    "message": "Warning"
+  },
+  "faqLevelsTitle": {
+    "message": "What are privacy levels?"
+  },
+  "faqLevels1": {
+    "message": "A higher level adds more noise and protects a larger area, but can make location-aware services less useful."
+  },
+  "faqLevels2": {
+    "message": "You can choose a level for all websites or for a specific website."
+  },
+  "faqLevels3": {
+    "message": "Configure each level in the"
+  },
+  "faqLevels4": {
+    "message": "page by adjusting the protection area and accuracy."
+  },
+  "faqFixedTitle": {
+    "message": "What is a fixed location?"
+  },
+  "faqFixed1": {
+    "message": "A fixed location always reports a predefined coordinate. It provides the strongest independence from your real location, at the cost of accuracy."
+  },
+  "faqFixed2": {
+    "message": "Change it in the"
+  },
+  "faqFixed3": {
+    "message": "page and save frequently used places for later."
+  },
+  "faqFixed4": {
+    "message": "When fixed location disables geolocation, the browser does not perform a location lookup or show its permission dialog."
+  },
+  "faqIpTitle": {
+    "message": "Why can websites detect my location when I use Location Guard?"
+  },
+  "faqIp1": {
+    "message": "Some websites estimate location from your"
+  },
+  "faqIp2": {
+    "message": ". IP location is usually approximate and limited to a city or postal area。"
+  },
+  "faqIp3": {
+    "message": "Location Guard protects browser geolocation, not your IP address. Use an anonymous communication system if you need to hide your IP."
+  },
+  "faqIp4": {
+    "message": "The IP quick-location feature is explicit and sends the current proxy or VPN exit IP to the selected provider only after you click."
+  },
+  "faqInfoTitle": {
+    "message": "How does Location Guard use my information?"
+  },
+  "faqInfo1": {
+    "message": "Protection runs locally. The extension does not send your detected browser location to a Location Guard server."
+  },
+  "faqInfo2": {
+    "message": "Maps load tiles from OpenStreetMap and address searches use OpenRouteService. Viewing a map can reveal its requested tile area to those providers."
+  },
+  "faqInfo3": {
+    "message": "The extension does not store your real location. A fake location may be cached briefly to avoid repeated samples around the real one."
+  },
+  "faqTechnologyTitle": {
+    "message": "What technology is behind Location Guard?"
+  },
+  "faqTechnology1": {
+    "message": "Location Guard is based on research from École Polytechnique, CNRS and Inria and uses geo-indistinguishability."
+  },
+  "faqTechnology2": {
+    "message": "The mechanism adds noise drawn from a two-dimensional Laplace distribution. Read the"
+  },
+  "faqTechnology3": {
+    "message": "for details."
+  },
+  "reportVersion": {
+    "message": "research paper"
+  },
+  "chooseSaved": {
+    "message": "Choose saved location"
+  },
+  "couldNotActivate": {
+    "message": "Could not activate the saved location."
+  },
+  "locationUpdated": {
+    "message": "Saved location updated."
+  },
+  "locationSaved": {
+    "message": "Location saved."
+  },
+  "locationDeleted": {
+    "message": "Saved location deleted."
+  },
+  "savedNoLongerExists": {
+    "message": "The selected saved location no longer exists."
+  },
+  "selectedInvalid": {
+    "message": "The selected location is invalid."
+  },
+  "enterName": {
+    "message": "Enter a name for this location."
+  },
+  "duplicateName": {
+    "message": "A saved location with this name already exists."
+  },
+  "usingSaved": {
+    "message": "Using saved location: $1"
+  },
+  "deleteConfirm": {
+    "message": "Delete the saved location \"$1\"?"
+  },
+  "restoreConfirm": {
+    "message": "Are you sure you want to restore the default options?"
+  },
+  "cacheDeleted": {
+    "message": "Location cache was deleted"
+  },
+  "dontCache": {
+    "message": "don't cache"
+  },
+  "minute": {
+    "message": "minute"
+  },
+  "minutes": {
+    "message": "minutes"
+  },
+  "hour": {
+    "message": "hour"
+  },
+  "hours": {
+    "message": "hours"
+  },
+  "protectionArea": {
+    "message": "Protection area (red)"
+  },
+  "accuracyArea": {
+    "message": "accuracy (blue)"
+  },
+  "hypothetical": {
+    "message": "around some (hypothetical) location."
+  },
+  "mapChange": {
+    "message": "Click on the map or drag the marker to change the location."
+  },
+  "showCurrent": {
+    "message": "to show your current location."
+  },
+  "fixedMapInfo": {
+    "message": "This is the location reported when the privacy level is set to \"Use fixed location\"."
+  },
+  "fixedMapChange": {
+    "message": "Click on the map or drag the marker to set a new fixed location."
+  },
+  "defaultLocationName": {
+    "message": "IP location"
+  },
+  "demoError": {
+    "message": "The following error occurred while retrieving your location:\\n\\n$1"
+  },
+  "demoInstalled": {
+    "message": "Location Guard was successfully installed."
+  },
+  "demoIllustrates": {
+    "message": "This demo illustrates its use."
+  },
+  "demoAsk": {
+    "message": "The demo asks the browser for your location when you press the button."
+  },
+  "pressIt": {
+    "message": "Press it!"
+  },
+  "demoPermission": {
+    "message": "To continue, allow access to your location."
+  },
+  "demoFixed": {
+    "message": "Location Guard replaced it with your configured fixed location."
+  },
+  "demoReal": {
+    "message": "Location Guard did not modify it."
+  },
+  "demoNoise": {
+    "message": "Location Guard added noise to it so that it is not very accurate."
+  },
+  "demoDisclosed": {
+    "message": "This is the location disclosed by your browser."
+  },
+  "demoTryMore": {
+    "message": "Click the icon to try more options."
+  },
+  "showRequest": {
+    "message": "shows that a location request has been made."
+  },
+  "activeExtension": {
+    "message": "appears, showing that Location Guard is active."
+  },
+  "search": {
+    "message": "Search"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "noResults": {
+    "message": "No results were found."
+  },
+  "geocoder403": {
+    "message": "A valid API key is needed for this search feature."
+  },
+  "geocoder404": {
+    "message": "The search service cannot be found."
+  },
+  "geocoder408": {
+    "message": "The search service took too long to respond. Try again in a second."
+  },
+  "geocoder429": {
+    "message": "There were too many requests. Try again in a second."
+  },
+  "geocoder500": {
+    "message": "The search service is not working right now. Please try again later."
+  },
+  "geocoder502": {
+    "message": "Connection lost. Please try again later."
+  },
+  "geocoderDefault": {
+    "message": "The search service is having problems."
+  },
+  "locateTitle": {
+    "message": "Show me where I am"
+  },
+  "locateOutside": {
+    "message": "You seem located outside the boundaries of the map"
+  },
+  "demo": {
+    "message": "Demo"
+  },
+  "faq": {
+    "message": "FAQ"
+  },
+  "copy": {
+    "message": "Copy coordinates"
+  },
+  "useFixed": {
+    "message": "Use fixed location"
+  },
+  "defaultLevel": {
+    "message": "Default level"
+  },
+  "real": {
+    "message": "Use real location"
+  },
+  "high": {
+    "message": "High"
+  },
+  "medium": {
+    "message": "Medium"
+  },
+  "low": {
+    "message": "Low"
+  },
+  "realTitle": {
+    "message": "Using your real location"
+  },
+  "fixedTitle": {
+    "message": "Using a fixed location"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "pauseLocation": {
+    "message": "Pause Location Guard"
+  },
+  "resumeLocation": {
+    "message": "Resume Location Guard"
+  },
+  "pausedTitle": {
+    "message": "Location Guard is paused"
+  },
+  "privacyTitle": {
+    "message": "Privacy level: $1"
+  },
+  "queryFailed": {
+    "message": "Lookup failed"
+  },
+  "deleteCache": {
+    "message": "Delete fake location cache"
+  },
+  "restoreDefaults": {
+    "message": "Restore default options"
+  },
+  "reportIssue": {
+    "message": "Report an issue"
+  },
+  "accuracyHelp": {
+    "message": "adapts the reported accuracy to the amount of added noise"
+  },
+  "protectionLabel": {
+    "message": "Protection:"
+  },
+  "accuracyLabel": {
+    "message": "Accuracy:"
+  },
+  "cacheLabel": {
+    "message": "Cache location for:"
+  },
+  "permissionWarning": {
+    "message": "this also disables the permission dialog"
+  },
+  "fixedLocationLabel": {
+    "message": "Fixed location:"
+  },
+  "update": {
+    "message": "Update"
+  },
+  "selectSaved": {
+    "message": "Select a saved location..."
+  },
+  "saveNew": {
+    "message": "Save as saved location"
+  },
+  "exampleHome": {
+    "message": "For example: Home"
+  },
+  "setLevelFor": {
+    "message": "Set level for"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "hideIcon": {
+    "message": "Hide icon"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "savedLocation": {
+    "message": "Saved location"
+  },
+  "updateAccuracy": {
+    "message": "Update accuracy"
+  },
+  "siteModeUnavailable": {
+    "message": "This tab cannot use site-specific fixed mode. The fixed location was saved."
+  },
+  "fixedLocationNoAPI": {
+    "message": "Fixed location disables geolocation"
+  },
+  "applyAndFixSite": {
+    "message": "Apply & fix this site"
+  }
+}

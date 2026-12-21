@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
   <head>
-    <title>Location Guard</title>
+    <title data-i18n="extensionName">Location Guard</title>
     <meta charset="utf-8" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
@@ -88,6 +88,7 @@
     </style>
 
     <script src="js/common.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/vendor/jquery.js"></script>
     <script src="js/vendor/jquery-migrate.js"></script>
     <script src="js/vendor/jquery-mobile.js"></script>
@@ -100,11 +101,9 @@
       </div>
       <div data-role="popup" id="levels">
         <div data-role="controlgroup">
-          <input name="level" id="fixed" type="radio" /><label for="fixed">Use fixed location</label> <input name="level" id="high" type="radio" /><label for="high"
-            >High</label
-          >
-          <input name="level" id="medium" type="radio" /><label for="medium">Medium</label> <input name="level" id="low" type="radio" /><label for="low">Low</label>
-          <input name="level" id="real" type="radio" /><label for="real">Use real location</label>
+          <input name="level" id="fixed" type="radio" /><label for="fixed" data-i18n="useFixed">Use fixed location</label> <input name="level" id="high" type="radio" /><label for="high" data-i18n="high">High</label>
+          <input name="level" id="medium" type="radio" /><label for="medium" data-i18n="medium">Medium</label> <input name="level" id="low" type="radio" /><label for="low" data-i18n="low">Low</label>
+          <input name="level" id="real" type="radio" /><label for="real" data-i18n="real">Use real location</label>
         </div>
       </div>
       <div data-role="popup" id="savedFixedPositionsPopup">
@@ -112,17 +111,19 @@
       </div>
       <ul data-role="listview" class="ui-alt-icon ui-nodisc-icon">
         <li data-icon="carat-r">
-          <a href="#" id="setLevel">Set level for <b></b></a>
+          <a href="#" id="setLevel"><span data-i18n="setLevelFor">Set level for</span> <b></b></a>
         </li>
         <li id="savedFixedPositionItem" data-icon="carat-r">
-          <a href="#" id="setFixedPosition">Fixed location: <b></b></a>
+          <a href="#" id="setFixedPosition"><span data-i18n="fixedLocationLabel">Fixed location:</span> <b></b></a>
         </li>
         <li data-icon="pause"><a href="#" id="pause"></a></li>
-        <li data-icon="pin"><a href="#" id="hideIcon">Hide icon</a></li>
-        <li data-icon="gear"><a href="#" id="options">Options</a></li>
-        <li data-icon="info"><a href="#" id="faq">What is Location Guard?</a></li>
+        <li data-icon="pin"><a href="#" id="hideIcon" data-i18n="hideIcon">Hide icon</a></li>
+        <li data-icon="location"><a href="#" id="lookupIp" data-i18n="currentIPQuick">Quick locate by current IP</a></li>
+        <li id="ipLookupState" data-icon="none" style="display:none"><span id="ipLookupMessage"></span><a href="#" id="retryIpPopup" data-i18n="retry">Retry</a><a href="#" id="geojsIpPopup" data-i18n="useGeoJS">Use GeoJS</a><a href="#" id="ipinfoIpPopup" data-i18n="useIPinfo">Use IPinfo</a><a href="#" id="openOptionsIpPopup" data-i18n="openOptions">Open in Options</a><a href="#" id="applyIpPopup" data-i18n="applyFixed">Apply to fixed location</a><a href="#" id="applyIpDefaultPopup" data-i18n="applyAndFixSite">Apply &amp; fix this site</a></li>
+        <li data-icon="gear"><a href="#" id="options" data-i18n="options">Options</a></li>
+        <li data-icon="info"><a href="#" id="faq" data-i18n="faq">What is Location Guard?</a></li>
       </ul>
-      <button class="ui-btn" id="close">Close</button>
+      <button class="ui-btn" id="close" data-i18n="close">Close</button>
     </div>
     <!-- /page -->
   </body>

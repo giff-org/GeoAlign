@@ -1,5 +1,6 @@
 (function () {
   const Browser = globalThis.LocationGuard.Browser;
+  const I18n = globalThis.LocationGuardI18n;
 
   Browser.log('faq loading');
 
@@ -10,13 +11,15 @@
 
   const $ = globalThis.jQuery;
   $.mobile.ajaxEnabled = false;
+  $.mobile.autoInitializePage = false;
   $.mobile.linkBindingEnabled = false;
 
   function openHash() {
     $('#faq-' + location.hash.substr(1)).collapsible('expand');
   }
 
-  $(document).ready(function () {
+  $(document).ready(async function () {
+    const st=await Browser.storage.get(); await I18n.init(st.language || 'auto'); I18n.apply(document); $.mobile.initializePage();
     $('#left-panel').panel().enhanceWithin();
 
     $(document).on('swiperight', function (e) {

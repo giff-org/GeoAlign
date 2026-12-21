@@ -38,6 +38,7 @@
       }
 
       st.defaultLevel = values.defaultLevel;
+      if (values.language === 'auto' || values.language === 'en' || values.language === 'zh_CN') st.language = values.language;
       st.paused = values.paused;
       st.hideIcon = values.hideIcon;
       st.updateAccuracy = values.updateAccuracy;
@@ -94,20 +95,20 @@
       const normalizedPosition = normalizeFixedPosition(position);
       st.savedFixedPositions = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
 
-      if (!normalizedName) return { error: 'Enter a name for this location.' };
-      if (!normalizedPosition) return { error: 'The selected location is invalid.' };
+      if (!normalizedName) return { error: 'enterName' };
+      if (!normalizedPosition) return { error: 'selectedInvalid' };
 
       const duplicate = st.savedFixedPositions.find(function (bookmark) {
         return bookmark.id != id && String(bookmark.name || '').toLowerCase() == normalizedName.toLowerCase();
       });
-      if (duplicate) return { error: 'A saved location with this name already exists.' };
+      if (duplicate) return { error: 'duplicateName' };
 
       var bookmark;
       if (id) {
         bookmark = st.savedFixedPositions.find(function (item) {
           return item.id == id;
         });
-        if (!bookmark) return { error: 'The selected saved location no longer exists.' };
+        if (!bookmark) return { error: 'savedNoLongerExists' };
         bookmark.name = normalizedName;
         bookmark.latitude = normalizedPosition.latitude;
         bookmark.longitude = normalizedPosition.longitude;
@@ -132,10 +133,10 @@
       const bookmark = st.savedFixedPositions.find(function (item) {
         return item.id == id;
       });
-      if (!bookmark) return { error: 'The selected saved location no longer exists.' };
+      if (!bookmark) return { error: 'savedNoLongerExists' };
 
       const position = normalizeFixedPosition(bookmark);
-      if (!position) return { error: 'The selected saved location is invalid.' };
+      if (!position) return { error: 'selectedInvalid' };
 
       st.fixedPos = position;
       return { bookmark, position: st.fixedPos };
@@ -148,11 +149,19 @@
       const index = st.savedFixedPositions.findIndex(function (bookmark) {
         return bookmark.id == id;
       });
-      if (index < 0) return { error: 'The selected saved location no longer exists.' };
+      if (index < 0) return { error: 'savedNoLongerExists' };
 
       st.savedFixedPositions.splice(index, 1);
       return { bookmarks: st.savedFixedPositions };
     });
+  });
+
+
+  Browser.rpc.register('lookupIp', async function (provider, locale) {
+    const selected = provider || 'ipwho';
+    const result = await globalThis.LocationGuardIPLookup.lookup(selected, locale || 'en');
+    await mutateStorage(function (st) { st.lastIpLookup = result; });
+    return result;
   });
 
   Browser.rpc.register('clearCache', function () {
