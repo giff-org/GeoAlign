@@ -13,7 +13,7 @@
     "service_worker": "js/background.js"
   },
   "description": "__MSG_extensionDescription__",
-  "homepage_url": "https://github.com/giff-org/Location-Guard-V3",
+  "homepage_url": "https://github.com/giff-org/GeoAlign",
   "icons": {
     "128": "images/pin_128.png"
   },

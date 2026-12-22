@@ -14,12 +14,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/giff-org/Location-Guard-V3.git"
+    "url": "git+https://github.com/giff-org/GeoAlign.git"
   },
   "bugs": {
-    "url": "https://github.com/giff-org/Location-Guard-V3/issues"
+    "url": "https://github.com/giff-org/GeoAlign/issues"
   },
-  "homepage": "https://github.com/giff-org/Location-Guard-V3#readme",
+  "homepage": "https://github.com/giff-org/GeoAlign#readme",
   "scripts": {
     "build": "npm run typecheck && vite build && node scripts/package.mjs",
     "typecheck": "tsc --noEmit",

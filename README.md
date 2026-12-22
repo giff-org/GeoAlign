@@ -2,7 +2,7 @@
 
 切换代理或 VPN 后，网站通过浏览器定位拿到的坐标，可能仍然是你所在的城市。**GeoAlign 可以按需识别当前出口 IP 的大致位置**，让你核对城市和坐标，再将它应用到当前网站或设为全局默认。
 
-GeoAlign 是 [giff-org](https://github.com/giff-org/Location-Guard-V3) 基于 [Location-Guard-V3](https://github.com/mrfanii/Location-Guard-V3) 开发的现代化分支，从 **1.0.0** 开始独立计版。扩展采用 Manifest V3。
+GeoAlign 是 [giff-org](https://github.com/giff-org/GeoAlign) 基于 [Location-Guard-V3](https://github.com/mrfanii/Location-Guard-V3) 开发的现代化分支，从 **1.0.0** 开始独立计版。扩展采用 Manifest V3。
 
 ## 按出口 IP 设置定位
 
@@ -80,6 +80,10 @@ npm test                         # 类型检查、构建、原生脚本与打包
 npx playwright install chromium  # 首次运行浏览器测试时安装
 npm run test:browser             # 在临时 Chromium 配置中加载构建产物
 ```
+
+## 问题反馈
+
+欢迎通过 [GitHub Issues](https://github.com/giff-org/GeoAlign/issues) 提交问题或功能建议。报告故障时请附上浏览器和扩展版本、复现步骤及预期结果。请先遮挡截图中的 IP、坐标和私人域名，避免上传完整配置备份。
 
 ## 项目来源与致谢
 
