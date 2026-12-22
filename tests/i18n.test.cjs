@@ -51,3 +51,11 @@ for (const file of ['popup.html', 'options.html', 'demo.html', 'faq.html']) {
     assert.doesNotMatch(match[2], /<\s*[a-z][^>]*>/i, `${file} has nested markup below data-i18n`);
   }
 }
+
+// React entry points and shared components use the same local dictionaries.
+for (const file of fs.readdirSync('src', {recursive: true}).filter(name => /\.tsx?$/.test(name))) {
+  const source = fs.readFileSync('src/' + file, 'utf8');
+  for (const match of source.matchAll(/\bt\(\s*['"]([^'"]+)['"]\s*[,)]/g)) {
+    assert.ok(en[match[1]] && zh[match[1]], file + ' references missing key ' + match[1]);
+  }
+}

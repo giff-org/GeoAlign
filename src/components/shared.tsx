@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { Globe2, MapPin, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Util, providers, t, i18n, change, coords, rpc, output, type Point, type Settings } from '@/lib/guard';
+import '@/styles/globals.css';
+
+export function Choice({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  items: [string, string][];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className="bg-white min-w-0">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map(([id, text]) => (
+          <SelectItem key={id} value={id}>
+            {text}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+export function Brand() {
+  return (
+    <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+      <MapPin className="size-7 fill-emerald-100 text-emerald-800" />
+      {t('extensionName')}
+    </h1>
+  );
+}
+export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
+  const p = Util.resolveEffectivePolicy(st, domain);
+  const Icon = p.isProtected ? ShieldCheck : ShieldOff;
+  return (
+    <div aria-live="polite" className="min-w-0 space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <Badge
+          className={
+            p.isProtected
+              ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-100'
+              : 'bg-amber-100 text-amber-900 hover:bg-amber-100'
+          }
+        >
+          <Icon className="mr-1 size-4" />
+          {t(
+            st.paused
+              ? 'statusPaused'
+              : p.isProtected
+                ? 'statusActive'
+                : domain && p.matchedDomain
+                  ? 'statusWhitelist'
+                  : 'statusRealExposed',
+          )}
+        </Badge>
+        <small>{domain ? p.matchedDomain || t('statusGlobalBadge') : t('scopeGlobal')}</small>
+      </div>
+      <strong className="block text-lg tracking-tight tabular-nums">{output(st, p)}</strong>
+    </div>
+  );
+}
+export function Pause({ st }: { st: Settings }) {
+  return (
+    <Button variant="outline" size="sm" onClick={() => change('setPaused', !st.paused)}>
+      {t(st.paused ? 'resumeLocation' : 'pause')}
+    </Button>
+  );
+}
+type Result = Point & { city?: string; country: string; ip: string; providerLabel: string };
+export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
+  const [provider, setProvider] = useState('ipwho');
+  const [result, setResult] = useState<Result>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function lookup() {
+    setBusy(true);
+    setError('');
+    setResult(undefined);
+    try {
+      setResult(await rpc<Result>('lookupIp', provider, i18n.language));
+    } catch {
+      setError(t('queryFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="border-t pt-3">
+      <summary className="cursor-pointer font-medium">
+        <Globe2 className="inline size-4 mx-1" />
+        {t('currentIPQuick')}
+      </summary>
+      <p className="my-2">{t('privacyIP')}</p>
+      <div className="flex gap-2">
+        <Choice
+          label={t('source')}
+          value={provider}
+          onChange={(v) => {
+            setProvider(v);
+            setResult(undefined);
+          }}
+          items={Object.entries(providers)}
+        />
+        <Button disabled={busy} onClick={lookup}>
+          {busy ? '…' : t('queryCurrentIP')}
+        </Button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {result && !busy && (
+        <div className="mt-2 space-y-2">
+          <p>
+            {result.providerLabel} · {result.ip} · {result.city} {result.country}
+            <br />
+            {coords(result)}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() =>
+              apply(
+                { latitude: result.latitude, longitude: result.longitude, ipProfile: result.ipProfile },
+                result.city || result.country || result.providerLabel,
+              )
+            }
+          >
+            {t('applyFixed')}
+          </Button>
+        </div>
+      )}
+    </details>
+  );
+}

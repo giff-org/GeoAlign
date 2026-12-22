@@ -8,7 +8,7 @@ const contentFiles = fs
   .filter((name) => name.endsWith('.js'))
   .sort();
 
-assert.equal(manifest.content_scripts.length, 2, 'the manifest must keep its three content-script entries');
+assert.equal(manifest.content_scripts.length, 2, 'the manifest must keep its two content-script entries');
 assert.deepEqual(contentFiles, ['content.js', 'main-world.js']);
 
 for (const file of ['js/content/content.js', 'js/content/main-world.js']) {
@@ -22,10 +22,7 @@ const firstPartyFiles = [
   'js/background/main.js',
   'js/content/content.js',
   'js/content/main-world.js',
-  'js/gui/demo.js',
-  'js/gui/faq.js',
-  'js/gui/options.js',
-  'js/gui/popup.js',
+  'js/self-test.js',
 ];
 
 for (const file of firstPartyFiles) {
@@ -37,27 +34,32 @@ for (const htmlFile of ['demo.html', 'faq.html', 'options.html', 'popup.html']) 
   const html = fs.readFileSync(htmlFile, 'utf8');
   assert.doesNotMatch(html, /common-gui\.js/);
 
-  for (const match of html.matchAll(/<script\s+src="([^"]+)"/g)) {
+  for (const match of html.matchAll(/<script[^>]*src="([^"]+)"/g)) {
     assert.equal(fs.existsSync(path.normalize(match[1])), true, `${htmlFile} references missing ${match[1]}`);
   }
 }
 
-const optionsHtml = fs.readFileSync('options.html', 'utf8');
-for (const id of [
-  'fixedPosBookmarks',
-  'savedFixedPositions',
-  'fixedPosBookmarkName',
-  'saveFixedPosBookmark',
-  'updateFixedPosBookmark',
-  'deleteFixedPosBookmark',
-  'fixedPosBookmarkMessage',
+const { unzipSync } = require('fflate');
+const archive = unzipSync(fs.readFileSync('releases/geoalign-' + manifest.version + '.zip'));
+for (const file of [
+  'manifest.json',
+  ...firstPartyFiles,
+  'js/i18n.js',
+  'js/ip-lookup.js',
+  'popup.html',
+  'options.html',
+  'ui/style.css',
+  'ui/popup.js',
+  'ui/options.js',
 ]) {
-  assert.match(optionsHtml, new RegExp(`id="${id}"`), `options.html is missing #${id}`);
+  assert.deepEqual(Buffer.from(archive[file]), fs.readFileSync(file), file);
 }
-
-const popupHtml = fs.readFileSync('popup.html', 'utf8');
-for (const id of ['savedFixedPositionItem', 'setFixedPosition', 'savedFixedPositionsPopup', 'savedFixedPositionChoices']) {
-  assert.match(popupHtml, new RegExp(`id="${id}"`), `popup.html is missing #${id}`);
+assert.ok(Object.keys(archive).some((file) => file.startsWith('ui/chunks/')));
+assert.ok(!Object.keys(archive).some((file) => /jquery|introjs|sglide|js\/gui|node_modules/.test(file)));
+for (const [page, anchor] of [
+  ['demo', 'self-test'],
+  ['faq', 'guide'],
+]) {
+  assert.ok(fs.readFileSync(page + '.html', 'utf8').includes('options.html#' + anchor));
 }
-
-console.log('unbundled structure smoke ok');
+console.log('native scripts and packaged UI smoke ok');

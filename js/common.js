@@ -1,10 +1,12 @@
-// Shared Location Guard modules. All implementation details stay private.
+// Shared GeoAlign modules. All implementation details stay private.
 
 globalThis.LocationGuard = (function () {
   // Base class for browser-specific functionality
   // Subclasses should implement the API defined here
   //
-  var browser = globalThis.browser || chrome;
+  var browser =
+    globalThis.browser ||
+    (typeof chrome !== 'undefined' && chrome && chrome.storage ? chrome : null);
 
   const Browser = {
     debugging: null, // null: auto set to true if running locally
@@ -85,9 +87,10 @@ globalThis.LocationGuard = (function () {
         language: 'auto',
         hideIcon: false,
         cachedPos: {},
+        activeBookmarkId: null,
         fixedPos: {
-          latitude: -4.448784,
-          longitude: -171.24832,
+          latitude: 35.6895,
+          longitude: 139.6917,
         },
         savedFixedPositions: [],
         fixedPosNoAPI: true,
@@ -109,6 +112,7 @@ globalThis.LocationGuard = (function () {
         },
         defaultLevel: 'medium',
         domainLevel: {},
+        domainRules: {},
       },
     },
 
@@ -378,10 +382,160 @@ globalThis.LocationGuard = (function () {
     return this.addPolarNoise(epsilon, pos);
   };
 
+  var VALID_MODES = ['fixed', 'low', 'medium', 'high', 'real'];
+
   var Util = {
     extractDomain: function (url) {
       var match = /\/\/([^\/]+)/.exec(url);
       return match ? match[1] : '';
+    },
+    normalizeDomain: function (input) {
+      var raw = String(input || '').trim();
+      if (!raw || /[\\\s]/.test(raw)) return '';
+      try {
+        // Chromium escapes '*' in URL.hostname. Parse only the suffix as a host.
+        const wildcard = raw.startsWith('*.');
+        const address = wildcard ? raw.slice(2) : raw;
+        const url = new URL(address.includes('://') ? address : 'https://' + address);
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password) return '';
+        const host = url.hostname.replace(/\.$/, '');
+        if (!host || host.includes('..') || host === '__proto__') return '';
+        if (/[*%]/.test(host) || (wildcard && (!host.includes('.') || host.startsWith('.')))) return '';
+        return (wildcard ? '*.' : '') + host + (url.port ? ':' + url.port : '');
+      } catch {
+        return '';
+      }
+    },
+    sameCoordinates: function (left, right) {
+      if (!left || !right) return false;
+      var lat1 = Number(left.latitude);
+      var lon1 = Number(left.longitude);
+      var lat2 = Number(right.latitude);
+      var lon2 = Number(right.longitude);
+      if (!Number.isFinite(lat1) || !Number.isFinite(lon1) || !Number.isFinite(lat2) || !Number.isFinite(lon2)) return false;
+      return Math.abs(lat1 - lat2) < 1e-6 && Math.abs(lon1 - lon2) < 1e-6;
+    },
+    findMatchingBookmark: function (bookmarks, bookmarkId, position) {
+      var list = Array.isArray(bookmarks) ? bookmarks : [];
+      if (bookmarkId) {
+        var byId = list.find(function (item) {
+          return item && item.id == bookmarkId;
+        });
+        if (byId) return byId;
+      }
+      if (position) {
+        var byPos = list.find(function (item) {
+          return Util.sameCoordinates(item, position);
+        });
+        if (byPos) return byPos;
+      }
+      return null;
+    },
+    getMergedDomainRules: function (st) {
+      var merged = {};
+      var legacy = (st && st.domainLevel) || {};
+      var rules = (st && st.domainRules) || {};
+      Object.keys(legacy).forEach(function (rawKey) {
+        var domain = Util.normalizeDomain(rawKey) || rawKey;
+        var mode = legacy[rawKey];
+        if (VALID_MODES.indexOf(mode) > -1) {
+          merged[domain] = { mode: mode };
+        }
+      });
+      Object.keys(rules).forEach(function (rawKey) {
+        var domain = Util.normalizeDomain(rawKey) || rawKey;
+        var rule = rules[rawKey];
+        if (rule && VALID_MODES.indexOf(rule.mode) > -1) {
+          merged[domain] = Object.assign({}, rule, { mode: rule.mode });
+        }
+      });
+      return merged;
+    },
+    resolveEffectivePolicy: function (st, urlOrDomain) {
+      st = st || Browser.storage._default;
+      var raw = String(urlOrDomain || '').trim();
+      var domain = Util.normalizeDomain(raw);
+      // Match the exact host first, then progressively broader subdomain rules.
+      var siteRule = null;
+      var matchedDomain = '';
+      var rules = st.domainRules || {};
+      var legacy = st.domainLevel || {};
+      var labels = domain.split('.');
+      while (domain) {
+        var key = labels.join('.');
+        if (key !== domain) key = '*.' + key;
+        if (Object.hasOwn(rules, key) || Object.hasOwn(legacy, key)) {
+          siteRule = rules[key] || { mode: legacy[key] };
+          matchedDomain = key;
+          break;
+        }
+        if (labels.length <= 2) break;
+        labels.shift();
+      }
+
+      var hasSiteRule = !!(siteRule && VALID_MODES.indexOf(siteRule.mode) > -1);
+      var configuredMode = hasSiteRule ? siteRule.mode : VALID_MODES.indexOf(st.defaultLevel) > -1 ? st.defaultLevel : 'medium';
+
+      var bookmarks = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
+      var fallbackGlobalPos =
+        st.fixedPos && Number.isFinite(Number(st.fixedPos.latitude)) && Number.isFinite(Number(st.fixedPos.longitude))
+          ? { latitude: Number(st.fixedPos.latitude), longitude: Number(st.fixedPos.longitude) }
+          : { latitude: 35.6895, longitude: 139.6917 };
+
+      var globalBookmark = Util.findMatchingBookmark(bookmarks, st.activeBookmarkId, fallbackGlobalPos);
+      var globalFixedPos =
+        globalBookmark && st.activeBookmarkId && globalBookmark.id == st.activeBookmarkId
+          ? { latitude: Number(globalBookmark.latitude), longitude: Number(globalBookmark.longitude) }
+          : fallbackGlobalPos;
+
+      var resolvedBookmark = globalBookmark;
+      var resolvedFixedPos = globalFixedPos;
+
+      if (hasSiteRule && siteRule.mode === 'fixed') {
+        var siteBookmark = siteRule.bookmarkId
+          ? bookmarks.find(function (item) {
+              return item && item.id == siteRule.bookmarkId;
+            })
+          : null;
+        if (siteBookmark) {
+          resolvedBookmark = siteBookmark;
+          resolvedFixedPos = {
+            latitude: Number(siteBookmark.latitude),
+            longitude: Number(siteBookmark.longitude),
+          };
+        } else if (
+          siteRule.fixedPos &&
+          Number.isFinite(Number(siteRule.fixedPos.latitude)) &&
+          Number.isFinite(Number(siteRule.fixedPos.longitude))
+        ) {
+          resolvedFixedPos = {
+            latitude: Number(siteRule.fixedPos.latitude),
+            longitude: Number(siteRule.fixedPos.longitude),
+          };
+          resolvedBookmark = Util.findMatchingBookmark(bookmarks, null, resolvedFixedPos);
+        }
+      }
+
+      var effectiveMode = st.paused ? 'real' : configuredMode;
+      var noiseLevel = ['low', 'medium', 'high'].indexOf(configuredMode) > -1 ? configuredMode : null;
+      var noiseConfig = noiseLevel && st.levels && st.levels[noiseLevel] ? st.levels[noiseLevel] : null;
+
+      return {
+        domain: domain,
+        matchedDomain: matchedDomain,
+        paused: !!st.paused,
+        scope: hasSiteRule ? 'site' : 'global',
+        hasSiteRule: hasSiteRule,
+        siteRule: hasSiteRule ? siteRule : null,
+        configuredMode: configuredMode,
+        effectiveMode: effectiveMode,
+        isProtected: !st.paused && configuredMode !== 'real',
+        isWhitelisted: hasSiteRule && siteRule.mode === 'real',
+        fixedPos: resolvedFixedPos,
+        bookmark: resolvedBookmark || null,
+        noiseLevel: noiseLevel,
+        noiseConfig: noiseConfig,
+      };
     },
     extractAnchor: function (url) {
       var match = /#(.+)/.exec(url);
@@ -425,17 +579,17 @@ globalThis.LocationGuard = (function () {
 
       const st = await Browser.storage.get();
       if (globalThis.LocationGuardI18n && globalThis.LocationGuardI18n.loadMessages) await globalThis.LocationGuardI18n.loadMessages(st.language || 'auto');
-      var domain = Util.extractDomain(state.callUrl);
-      var level = st.domainLevel[domain] || st.defaultLevel;
+      var policy = Util.resolveEffectivePolicy(st, state.callUrl);
+      var level = policy.configuredMode;
 
       var info = {
         hidden: st.hideIcon,
-        private: !st.paused && level != 'real',
+        private: policy.isProtected,
         defaultPrivate: !st.paused && st.defaultLevel != 'real',
         apiCalls: state.apiCalls,
         title:
-          (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('extensionName') : 'Location Guard') + '\n' +
-          (st.paused ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('pausedTitle') : 'Paused') : level == 'real' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('realTitle') : 'Using your real location') : level == 'fixed' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('fixedTitle') : 'Using a fixed location') : (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('privacyTitle', [level]) : 'Privacy level: ' + level)),
+          (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('extensionName') : 'GeoAlign') + '\n' +
+          (st.paused ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('pausedTitle') : 'Paused') : level == 'real' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('realTitle') : 'Using your real location') : level == 'fixed' ? (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('fixedTitle') : 'Using a fixed location') + (policy.bookmark ? ' (' + policy.bookmark.name + ')' : '') : (globalThis.LocationGuardI18n ? globalThis.LocationGuardI18n.t('privacyTitle', [level]) : 'Privacy level: ' + level)),
       };
       return info;
     },
@@ -496,7 +650,7 @@ globalThis.LocationGuard = (function () {
   };
 
   Browser.rpc._listener = function (message, sender, replyHandler) {
-    Browser.log('RPC: got message', [message, sender, replyHandler]);
+    if (message.method !== 'recordRequest') Browser.log('RPC: got message', [message, sender, replyHandler]);
 
     var handler = Browser.rpc._methods[message.method];
     if (!handler) return;
@@ -507,7 +661,7 @@ globalThis.LocationGuard = (function () {
 
     const res = handler.apply(null, args);
     if (res instanceof Promise) {
-      res.then(replyHandler);
+      res.then(replyHandler, () => replyHandler({ error: 'queryFailed' }));
       return true;
     } else {
       replyHandler(res);
@@ -542,7 +696,7 @@ globalThis.LocationGuard = (function () {
   Browser.storage.get = async function () {
     return new Promise((resolve) => {
       browser.storage.local.get(Browser.storage._key, function (items) {
-        var st = items[Browser.storage._key];
+        var st = items && items[Browser.storage._key];
 
         if (!st) {
           st = JSON.parse(JSON.stringify(Browser.storage._default));
@@ -551,17 +705,26 @@ globalThis.LocationGuard = (function () {
           });
           return;
         }
+        if (!Array.isArray(st.savedFixedPositions)) st.savedFixedPositions = [];
+        if (!st.domainLevel || typeof st.domainLevel !== 'object') st.domainLevel = {};
+        if (!st.domainRules || typeof st.domainRules !== 'object') st.domainRules = {};
+        if (st.activeBookmarkId === undefined) st.activeBookmarkId = null;
+        if (!st.language) st.language = 'auto';
         resolve(st);
       });
     });
   };
 
   Browser.storage.set = async function (st) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       Browser.log('saving st', st);
       var items = {};
       items[Browser.storage._key] = st;
-      browser.storage.local.set(items, resolve);
+      browser.storage.local.set(items, function () {
+        const error = browser.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve();
+      });
     });
   };
 
@@ -657,6 +820,55 @@ globalThis.LocationGuard = (function () {
 
     const state = await Browser.rpc.call(tabId, 'getState', []);
     return state && state.callUrl;
+  };
+
+  Browser.gui.getActiveTabContext = async function (tabId) {
+    const activeTab = await new Promise((resolve) => {
+      if (tabId != null && browser.tabs && browser.tabs.get) {
+        browser.tabs.get(tabId, function (tab) {
+          if (!browser.runtime.lastError && tab) resolve(tab);
+          else resolve(null);
+        });
+        return;
+      }
+      browser.tabs.query(
+        {
+          active: true,
+          lastFocusedWindow: true,
+        },
+        function (tabs) {
+          resolve(browser.runtime.lastError || !tabs || !tabs[0] ? null : tabs[0]);
+        },
+      );
+    });
+
+    const resolvedId = tabId != null ? tabId : activeTab ? activeTab.id : null;
+    const state = resolvedId != null ? await Browser.rpc.call(resolvedId, 'getState', []) : null;
+    const url = (state && state.callUrl) || (activeTab && activeTab.url) || '';
+    const isWebPage = /^https?:\/\//i.test(url) && !!Util.extractDomain(url);
+    const domain = isWebPage ? Util.normalizeDomain(url) : '';
+
+    return {
+      tabId: resolvedId,
+      url: url,
+      domain: domain,
+      isWebPage: isWebPage,
+      apiCalls: (state && state.apiCalls) || 0,
+    };
+  };
+
+  Browser.gui.reloadTab = async function (tabId) {
+    let targetId = tabId;
+    if (targetId == null) {
+      const ctx = await Browser.gui.getActiveTabContext(null);
+      targetId = ctx.tabId;
+    }
+    if (targetId == null || !browser.tabs || !browser.tabs.reload) return false;
+    return new Promise((resolve) => {
+      browser.tabs.reload(targetId, {}, function () {
+        resolve(!browser.runtime.lastError);
+      });
+    });
   };
 
   Browser.gui.closePopup = function () {

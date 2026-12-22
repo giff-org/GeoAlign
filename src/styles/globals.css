@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 210 20% 98%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 4.2% 38%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 89%;
+    --input: 240 5.9% 88%;
+    --ring: 240 5.9% 10%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    accent-color: hsl(var(--primary));
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    caret-color: hsl(var(--primary));
+  }
+
+  ::selection {
+    background-color: hsl(240 5.9% 10% / 0.12);
+    color: hsl(var(--foreground));
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle light scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(240 5% 84%);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(240 5% 72%);
+}
+
+/* Ensure Leaflet map controls stay clean inside light shadcn cards */
+.leaflet-container {
+  font-family: inherit;
+  background: #f1f5f9;
+  z-index: 1;
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  color: #52525b !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(4px);
+}
+
+@layer base {
+  body {
+    @apply text-sm text-zinc-900;
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    @apply text-base font-semibold tracking-tight;
+  }
+  p,
+  small {
+    @apply text-muted-foreground leading-relaxed;
+  }
+  small {
+    @apply text-xs;
+  }
+  button:focus-visible,
+  summary:focus-visible {
+    @apply outline-2 outline-offset-2 outline-emerald-700;
+  }
+}
+@layer components {
+  .panel {
+    @apply rounded-xl border bg-white p-5 space-y-4 min-w-0;
+  }
+  .pick {
+    @apply rounded-lg border bg-white text-left p-3 transition-colors hover:bg-zinc-50;
+  }
+  .pick[aria-pressed='true'] {
+    @apply border-emerald-700 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-700;
+  }
+  .split {
+    @apply grid gap-5 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)];
+  }
+  .row {
+    @apply flex items-center justify-between gap-3;
+  }
+}
+/* Leaflet translates the outer marker. Only rotate its child. */
+.location-pin span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #047857;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  rotate: -45deg;
+  transform-origin: center;
+  box-shadow: 0 2px 6px #0004;
+}
+.location-pin span::after {
+  content: '';
+  display: block;
+  margin: 5px;
+  border-radius: 50%;
+  background: white;
+  width: 8px;
+  height: 8px;
+}

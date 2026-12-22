@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "Location Guard (V3)"
+    "message": "GeoAlign"
   },
   "extensionDescription": {
-    "message": "Hide your geographic location from websites."
+    "message": "Look up your exit IP’s approximate location on demand and set a fixed, randomized, or real browser location per site."
   },
   "actionTitle": {
-    "message": "Location Guard (V3)"
+    "message": "GeoAlign"
   },
   "options": {
     "message": "Options"
@@ -105,25 +105,25 @@
     "message": "The service returned invalid coordinates"
   },
   "faqGeneralTitle": {
-    "message": "What is Location Guard?"
+    "message": "What is GeoAlign?"
   },
   "faqGeneral1": {
     "message": "Websites can ask the browser for your location through JavaScript. If you allow access, the browser detects it and gives it to the website."
   },
   "faqGeneral2": {
-    "message": "Location Guard intercepts this procedure and adds random noise before the location is given to a website."
+    "message": "GeoAlign can return a saved location, add a random offset or share the browser’s original coordinates. Choose a default or set a rule for a website."
   },
   "faqGeneral3": {
-    "message": "Try the demo page, an online geolocation demo, or a map service to see Location Guard in action."
+    "message": "Try the demo page, an online geolocation demo, or a map service to see GeoAlign in action."
   },
   "onlineDemo": {
     "message": "Online demo"
   },
   "faqPrivacyTitle": {
-    "message": "What kind of privacy does Location Guard provide?"
+    "message": "What kind of privacy does GeoAlign provide?"
   },
   "faqPrivacy1": {
-    "message": "Location Guard protects a selected area by adding plausible random noise to reported locations."
+    "message": "GeoAlign protects a selected area by adding plausible random noise to reported locations."
   },
   "faqPrivacy2": {
     "message": "Websites may still use background knowledge to guess your real location. Choose a higher privacy level or deny location access when needed."
@@ -162,7 +162,7 @@
     "message": "When fixed location disables geolocation, the browser does not perform a location lookup or show its permission dialog."
   },
   "faqIpTitle": {
-    "message": "Why can websites detect my location when I use Location Guard?"
+    "message": "Why can websites detect my location when I use GeoAlign?"
   },
   "faqIp1": {
     "message": "Some websites estimate location from your"
@@ -171,28 +171,28 @@
     "message": ". IP location is usually approximate and limited to a city or postal area。"
   },
   "faqIp3": {
-    "message": "Location Guard protects browser geolocation, not your IP address. Use an anonymous communication system if you need to hide your IP."
+    "message": "GeoAlign protects browser geolocation, not your IP address. Use an anonymous communication system if you need to hide your IP."
   },
   "faqIp4": {
     "message": "The IP quick-location feature is explicit and sends the current proxy or VPN exit IP to the selected provider only after you click."
   },
   "faqInfoTitle": {
-    "message": "How does Location Guard use my information?"
+    "message": "How does GeoAlign use my information?"
   },
   "faqInfo1": {
-    "message": "Protection runs locally. The extension does not send your detected browser location to a Location Guard server."
+    "message": "Protection runs locally. The extension does not send your detected browser location to a GeoAlign server."
   },
   "faqInfo2": {
-    "message": "Maps load tiles from OpenStreetMap and address searches use OpenRouteService. Viewing a map can reveal its requested tile area to those providers."
+    "message": "Maps load tiles from OpenStreetMap and address searches use Photon (Komoot). Viewing a map can reveal its requested tile area to those providers."
   },
   "faqInfo3": {
     "message": "The extension does not store your real location. A fake location may be cached briefly to avoid repeated samples around the real one."
   },
   "faqTechnologyTitle": {
-    "message": "What technology is behind Location Guard?"
+    "message": "What technology is behind GeoAlign?"
   },
   "faqTechnology1": {
-    "message": "Location Guard is based on research from École Polytechnique, CNRS and Inria and uses geo-indistinguishability."
+    "message": "GeoAlign is based on research from École Polytechnique, CNRS and Inria and uses geo-indistinguishability."
   },
   "faqTechnology2": {
     "message": "The mechanism adds noise drawn from a two-dimensional Laplace distribution. Read the"
@@ -240,7 +240,7 @@
     "message": "Are you sure you want to restore the default options?"
   },
   "cacheDeleted": {
-    "message": "Location cache was deleted"
+    "message": "Cleared. The next request will generate a new offset."
   },
   "dontCache": {
     "message": "don't cache"
@@ -285,7 +285,7 @@
     "message": "The following error occurred while retrieving your location:\\n\\n$1"
   },
   "demoInstalled": {
-    "message": "Location Guard was successfully installed."
+    "message": "GeoAlign was successfully installed."
   },
   "demoIllustrates": {
     "message": "This demo illustrates its use."
@@ -300,13 +300,13 @@
     "message": "To continue, allow access to your location."
   },
   "demoFixed": {
-    "message": "Location Guard replaced it with your configured fixed location."
+    "message": "GeoAlign replaced it with your configured fixed location."
   },
   "demoReal": {
-    "message": "Location Guard did not modify it."
+    "message": "GeoAlign did not modify it."
   },
   "demoNoise": {
-    "message": "Location Guard added noise to it so that it is not very accurate."
+    "message": "GeoAlign added noise to it so that it is not very accurate."
   },
   "demoDisclosed": {
     "message": "This is the location disclosed by your browser."
@@ -318,7 +318,7 @@
     "message": "shows that a location request has been made."
   },
   "activeExtension": {
-    "message": "appears, showing that Location Guard is active."
+    "message": "appears, showing that GeoAlign is active."
   },
   "search": {
     "message": "Search"
@@ -393,13 +393,13 @@
     "message": "Close"
   },
   "pauseLocation": {
-    "message": "Pause Location Guard"
+    "message": "Pause GeoAlign"
   },
   "resumeLocation": {
-    "message": "Resume Location Guard"
+    "message": "Resume GeoAlign"
   },
   "pausedTitle": {
-    "message": "Location Guard is paused"
+    "message": "GeoAlign is paused"
   },
   "privacyTitle": {
     "message": "Privacy level: $1"
@@ -475,5 +475,344 @@
   },
   "applyAndFixSite": {
     "message": "Apply & fix this site"
+  },
+  "invalidDomain": {
+    "message": "Enter a valid website domain (for example: example.com)."
+  },
+  "invalidConfigFile": {
+    "message": "Invalid configuration file."
+  },
+  "workspaceTitle": {
+    "message": "GeoAlign Workspace"
+  },
+  "tabCockpit": {
+    "message": "Protection Control"
+  },
+  "tabSiteRules": {
+    "message": "Website Rules & Whitelist"
+  },
+  "tabSettingsGuide": {
+    "message": "Settings & Guide"
+  },
+  "scopeCurrentSite": {
+    "message": "Current Site"
+  },
+  "scopeGlobal": {
+    "message": "Global Default"
+  },
+  "scopeSystemTab": {
+    "message": "Browser internal page — editing Global Default"
+  },
+  "statusActive": {
+    "message": "Protection Active"
+  },
+  "statusWhitelist": {
+    "message": "Whitelisted"
+  },
+  "statusRealExposed": {
+    "message": "Real Location Exposed"
+  },
+  "statusPaused": {
+    "message": "Globally Paused"
+  },
+  "statusSiteRuleBadge": {
+    "message": "Site Rule"
+  },
+  "statusGlobalBadge": {
+    "message": "Following Global"
+  },
+  "effectiveOutputForSite": {
+    "message": "What $1 currently receives"
+  },
+  "effectiveOutputGlobal": {
+    "message": "Default output for websites without custom rules"
+  },
+  "modeFixedTitle": {
+    "message": "Fixed Location"
+  },
+  "modeFixedDesc": {
+    "message": "Use a saved place, a map pin or your exit IP location."
+  },
+  "modeNoiseTitle": {
+    "message": "Fuzzy Protection"
+  },
+  "modeNoiseDesc": {
+    "message": "Add a random offset to your actual location."
+  },
+  "modeRealTitle": {
+    "message": "Real Location"
+  },
+  "modeRealDesc": {
+    "message": "Share your actual location when permission is granted."
+  },
+  "modeActivePill": {
+    "message": "Active"
+  },
+  "modeActivatePill": {
+    "message": "Click to activate"
+  },
+  "locationCardsTitle": {
+    "message": "Location Cards"
+  },
+  "locationCardsDesc": {
+    "message": "Click any card to immediately switch and activate fixed location."
+  },
+  "customPinCard": {
+    "message": "Custom Map Pin"
+  },
+  "noSavedCardsYet": {
+    "message": "No saved location cards yet. Pick a spot on the map or query your exit IP to create one."
+  },
+  "newCardPlaceholder": {
+    "message": "Card name (e.g. Tokyo Node, Home)"
+  },
+  "saveAsCard": {
+    "message": "Save as Card"
+  },
+  "updateCard": {
+    "message": "Update Card"
+  },
+  "useThisCard": {
+    "message": "Active"
+  },
+  "noiseLowTitle": {
+    "message": "Low Offset"
+  },
+  "noiseLowScene": {
+    "message": "Neighborhood scale — good for local delivery or ride hailing"
+  },
+  "noiseMediumTitle": {
+    "message": "Medium Offset"
+  },
+  "noiseMediumScene": {
+    "message": "District scale — hides exact building while keeping city relevance"
+  },
+  "noiseHighTitle": {
+    "message": "High Offset"
+  },
+  "noiseHighScene": {
+    "message": "City-wide scale — good for weather, news, and general browsing"
+  },
+  "refreshFakeCache": {
+    "message": "Clear this level’s cache"
+  },
+  "selfTestTitle": {
+    "message": "Live Geolocation Self-Test"
+  },
+  "selfTestDesc": {
+    "message": "Verify the exact coordinates websites receive through the extension pipeline."
+  },
+  "runSelfTest": {
+    "message": "Test Current Output"
+  },
+  "selfTestRunning": {
+    "message": "Requesting geolocation..."
+  },
+  "selfTestSuccessFixed": {
+    "message": "Returned fixed coordinates ($1) without querying real GPS."
+  },
+  "selfTestSuccessProtected": {
+    "message": "Intercepted and returned protected coordinates ($1), accuracy ±$2 m."
+  },
+  "selfTestSuccessReal": {
+    "message": "Returned unmodified real coordinates ($1), accuracy ±$2 m."
+  },
+  "reloadTabPrompt": {
+    "message": "Updated. Reload tab so the page reads the new location."
+  },
+  "reloadTabBtn": {
+    "message": "Reload Page"
+  },
+  "reloadedToast": {
+    "message": "Page reloaded"
+  },
+  "followGlobal": {
+    "message": "Follow Global Default"
+  },
+  "whitelistSiteAction": {
+    "message": "Whitelist (Allow Real Location)"
+  },
+  "bindLocationCard": {
+    "message": "Bind Location Card"
+  },
+  "siteRulesTitle": {
+    "message": "Per-Website Rules & Trusted Whitelist"
+  },
+  "siteRulesDesc": {
+    "message": "Assign specific websites to your real-location whitelist, a dedicated location card, or a custom fuzzy level. Unlisted websites follow your Global Default."
+  },
+  "domainInputPlaceholder": {
+    "message": "Domain or URL (e.g. my-site.dev or map.baidu.com)"
+  },
+  "addSiteRule": {
+    "message": "Add Rule"
+  },
+  "clearAllRules": {
+    "message": "Clear All Rules"
+  },
+  "clearAllRulesConfirm": {
+    "message": "Remove all custom website rules and revert every site to Global Default?"
+  },
+  "noSiteRulesYet": {
+    "message": "No custom website rules yet. Add trusted sites to the whitelist or bind specific domains to dedicated location cards above."
+  },
+  "colDomain": {
+    "message": "Website Domain"
+  },
+  "colAssignedProfile": {
+    "message": "Assigned Strategy"
+  },
+  "colEffectiveDetail": {
+    "message": "Effective Output"
+  },
+  "colActions": {
+    "message": "Actions"
+  },
+  "ruleWhitelistLabel": {
+    "message": "Whitelist (Real Location)"
+  },
+  "ruleCardPrefix": {
+    "message": "Card: $1"
+  },
+  "ruleCustomCoordPrefix": {
+    "message": "Custom Fixed ($1)"
+  },
+  "ruleNoisePrefix": {
+    "message": "Fuzzy: $1 (±$2 m)"
+  },
+  "backupTitle": {
+    "message": "Configuration Backup & Migration"
+  },
+  "backupDesc": {
+    "message": "Export your saved location cards, website whitelist/rules, and privacy parameters to a local JSON file, or import an existing backup."
+  },
+  "exportJson": {
+    "message": "Export Config JSON"
+  },
+  "importJson": {
+    "message": "Import Config JSON"
+  },
+  "importSuccess": {
+    "message": "Imported $1 location cards and $2 website rules."
+  },
+  "exportSuccess": {
+    "message": "Configuration exported."
+  },
+  "openWorkspace": {
+    "message": "Open Workspace"
+  },
+  "manageSiteRules": {
+    "message": "Site Rules ($1)"
+  },
+  "quickSwitchLabel": {
+    "message": "Switch Profile"
+  },
+  "noPermissionPromptHint": {
+    "message": "Skips browser location permission prompt and never queries OS GPS in Fixed mode."
+  },
+  "mapPickHint": {
+    "message": "Click, drag or search to change the global pin immediately. Address searches use Photon (Komoot)."
+  },
+  "searchPlaceOrCoord": {
+    "message": "Search city, address, or lat, lng..."
+  },
+  "realModeBannerWarn": {
+    "message": "Global protection is set to Real Location. If you only want specific sites to read your real coordinates, keep Global protected and add those domains to the Whitelist."
+  },
+  "effectiveTimingHint": {
+    "message": "New geolocation requests apply immediately. Reload already-opened tabs to refresh their location."
+  },
+  "rename": {
+    "message": "Rename"
+  },
+  "copied": {
+    "message": "Coordinates copied"
+  },
+  "radiusPreview": {
+    "message": "Protection radius"
+  },
+  "previewOnly": {
+    "message": "Example centered on the fixed pin"
+  },
+  "wildcardHelp": {
+    "message": "*.example.com matches subdomains only. Exact rules take priority."
+  },
+  "wildcardApplied": {
+    "message": "Inherited from $1. Manage this rule in the workspace."
+  },
+  "removeOverride": {
+    "message": "Remove site override"
+  },
+  "skipPrompt": {
+    "message": "Skip permission prompt for fixed locations"
+  },
+  "importConfirm": {
+    "message": "Replace your saved locations, rules and settings from this file?"
+  },
+  "testHint": {
+    "message": "Test the global profile without website rules. The preview loads OpenStreetMap tiles around the result."
+  },
+  "faqProfileTitle": {
+    "message": "Does switching location profiles trigger an IP lookup?"
+  },
+  "faqProfile1": {
+    "message": "In the workspace, apply the IP result and save it as a card. Switching cards uses saved coordinates. Only an explicit lookup or card refresh contacts the IP provider."
+  },
+  "faqCredits": {
+    "message": "GeoAlign builds on Location-Guard-V3 by Milad Fani. Thanks to him, Kostas Chatzikokolakis and the original Location Guard contributors."
+  },
+  "tabActivity": {
+    "message": "Requests & Cache"
+  },
+  "noiseCache": {
+    "message": "Fuzzy location cache"
+  },
+  "clearCaches": {
+    "message": "Clear all levels"
+  },
+  "clearOne": {
+    "message": "Clear"
+  },
+  "cacheEmpty": {
+    "message": "No cached position"
+  },
+  "cacheExpired": {
+    "message": "Expired"
+  },
+  "cacheRemaining": {
+    "message": "$1 remaining (min:sec)"
+  },
+  "cacheHint": {
+    "message": "Sites using the same level share a cached position. Clearing it generates a new offset on the next request."
+  },
+  "requestLog": {
+    "message": "Recent location requests"
+  },
+  "clearLog": {
+    "message": "Clear log"
+  },
+  "logHint": {
+    "message": "Only the last 50 requests in this browser session are kept. Private windows, self-tests, page paths and native coordinates are excluded."
+  },
+  "noRequests": {
+    "message": "Requests will appear here when a website asks for your location."
+  },
+  "realHidden": {
+    "message": "Real coordinates withheld from log"
+  },
+  "requestFailed": {
+    "message": "Location unavailable"
+  },
+  "profileUpdated": {
+    "message": "Updated"
+  },
+  "refreshIpProfile": {
+    "message": "Refresh IP profile"
+  },
+  "refreshIpConfirm": {
+    "message": "Query $1 for the current exit IP and replace the coordinates of “$2”? Sites bound to this card will also use the new coordinates."
+  },
+  "profileChanged": {
+    "message": "This card changed during lookup. Check it before refreshing again."
   }
 }

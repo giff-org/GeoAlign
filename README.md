@@ -1,186 +1,91 @@
-# Location Guard (V3)
+# GeoAlign · 出口 IP 定位助手
 
-**Location Guard** is a browser extension that allows to protect your location
-while using location-aware websites, by adding controlled noise to it.
-It supports the following browsers:
+切换代理或 VPN 后，网站通过浏览器定位拿到的坐标，可能仍然是你所在的城市。**GeoAlign 可以按需识别当前出口 IP 的大致位置**，让你核对城市和坐标，再将它应用到当前网站或设为全局默认。
 
-- Google Chrome / Chromium ([install](https://chromewebstore.google.com/detail/location-guard-v3/hhnhplojcganfmfimkeboiipphklcbih))
-- Mozilla Firefox ([install](https://addons.mozilla.org/firefox/addon/location-guard/))
-- Microsoft Edge ([install](https://microsoftedge.microsoft.com/addons/detail/location-guard/hbgdpjpeeodeojjbeenfnpnldhahleoo))
-- Opera ([install](https://chromewebstore.google.com/detail/location-guard-v3/hhnhplojcganfmfimkeboiipphklcbih))
+GeoAlign 是 [giff-org](https://github.com/giff-org/Location-Guard-V3) 基于 [Location-Guard-V3](https://github.com/mrfanii/Location-Guard-V3) 开发的现代化分支，从 **1.0.0** 开始独立计版。扩展采用 Manifest V3。
 
-This Manifest V3 fork is maintained by [Milad Fani](https://github.com/mrfanii) and is based on the
-[original Location Guard project](https://github.com/chatziko/location-guard) by Kostas Chatzikokolakis and contributors.
-It is distributed under the [MIT License](LICENSE), as permitted by the original project's dual MIT/X11 or CeCILL-B licensing.
+## 按出口 IP 设置定位
 
-## Frequently Asked Questions
+1. 打开目标网站，点击工具栏中的 GeoAlign，选择 **当前网站** 或 **全局默认**。
+2. 展开 **按当前 IP 快捷定位**，选择 ipwho.is、GeoJS 或 IPinfo，点击 **查询当前 IP 位置**。
+3. 核对服务商返回的 IP、城市和坐标，点击 **应用到固定位置**。只查询不会改变现有定位。
+4. 如果网页已经读取过位置，点击 **刷新网页**，让它重新请求定位。
 
-### What is Location Guard?
+### 保存常用出口，下次直接切换
 
-Websites can ask the browser for your location (via JavaScript). When they do
-so, the browser first asks your permission, and if you accept, it detects your
-location (typically by transmitting a list of available wifi access points to a
-geolocation provider such as Google Location Services, or via GPS if available)
-and gives it to the website.
+打开 **完整控制台 → 固定位置**，查询并应用出口位置，给它取名（例如「东京节点」），再点击 **存为地点卡片**。每张卡片就是一个定位配置（Profile）。以后可以在弹窗中直接切换，也可以把卡片绑定到指定网站。
 
-Location Guard is a browser extension that intercepts this procedure. The
-permission dialog appears as usual, and you can still choose to deny. If you
-give permission, then Location Guard obtains your location and adds "random
-noise" to it, creating a fake location. Only the fake location is then given to
-the website.
+**切换卡片和网页重复读取固定位置都不会重新查询 IP。** 卡片保存的是当时的坐标，不会跟踪代理节点。切换到新出口后，如果想核对当前位置，需要主动查询。相同服务商和语言的并发查询会共用一次请求，查询结束后再次点击会重新请求。
 
-To see Location Guard in action use [this demo](https://browserleaks.com/geo), a
-[geolocalized weather forecast](https://darksky.net/), or go to [Google
-Maps](https://www.google.com/maps) and press the ![](images/gmaps_dot.png)
-button. When the website asks for your location you will see the the
-![](images/pin_19.png) icon in the address bar (which also provides
-configuration options).
+IP 卡片显示服务商、地区和最近更新时间。点击卡片旁的刷新按钮并确认后，GeoAlign 会用原服务商查询**当前出口**并替换这张卡片的位置。绑定它的网站会同步更新。刷新失败时保留原坐标。普通地图卡片和没有来源信息的旧卡片仍可切换，不会自动关联服务商。
 
-### What kind of privacy does Location Guard provide?
+IP 定位通常只能估算到城市或区域，分流代理下查询服务与目标网站还可能走不同的出口。扩展只控制网页通过浏览器定位接口获得的位置，不会更改或隐藏公网 IP。
 
-Location Guard provides privacy within a certain _protection area_ by ensuring
-that all locations within this area look _plausible_ for being the real one.
-This is achieved by adding random noise in a way such that all locations within
-the protection area can produce the same fake location with similar probability.
-As a consequence, the fake location provides no information to the website for
-distinguishing between locations within the protection area.
+## 安装
 
-**Warning:** _background knowledge_ can still be used by websites to guess the
-real location within the protection area. For instance, if the protection area
-is in the middle of a lake containing only a small island, it will be easy to
-infer that the real location is on the island. In scenarios like this you should
-choose a higher privacy level or deny disclosing your location at all.
+### 扩展商店
 
-### What are "privacy levels"?
+本分支的商店安装链接将在上架后公布。目前可通过下方步骤在本地加载。
 
-The privacy level determines the amount of noise added to your real location. A
-higher level adds more noise, so the fake location will be further away from the
-real one. This offers protection within a larger area, but it might make the
-service provided by the website less useful.
+<!-- 上架后在此按浏览器列出本分支的商店详情页，替换上方提示。 -->
 
-By default all websites use the "medium" level (this can be changed from the
-extension's options). You can select a different level for a specific website
-using the ![](images/pin_19.png) icon. For instance, you could select
-a lower privacy level for websites that need an accurate location (eg. maps),
-and a higher one for websites that only need approximate information (eg.
-weather forecast).
+### 本地构建与加载
 
-For more flexibility, each level can be configured from the _Privacy Levels_
-tab. The red circle is the _protection area_: locations in this area look
-plausible to be the real one (see "What kind of privacy does Location Guard
-provide?" above). The blue circle is the _accuracy_: the fake location will be
-inside this circle with high probability (note that the noise is random). Use
-the slider to adapt the two areas to your needs.
+已在 Chromium 中验证。使用 Node.js 22.12 或更高版本，在项目根目录执行以下命令。
 
-### What is a "fixed location"?
+```sh
+npm ci
+npm run build
+```
 
-The privacy level can be set to "Use fixed location". In this case Location
-Guard always reports to the website a predefined fixed location that never
-changes (instead of generating a fake location by adding noise to the real one).
-This offers the highest privacy, since the reported location is completely
-independent from the real one, at the cost of very low accuracy.
+在 Chrome 打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `releases/geoalign-1.0.0/`。构建也会生成同名 ZIP，使用压缩包时先解压，再选择包含 `manifest.json` 的目录。
 
-You can modify the fixed location from the extension's options (Fixed Location
-tab). Frequently used locations can be saved there and selected again later.
+如果已安装上游版本，建议先停用它，避免两个扩展同时处理定位请求。切换安装目录前，可在支持备份的版本中打开 **设置与原理 → 导出配置 JSON**，安装后再导入。
 
-When using a fixed location, the browser's geolocation is not performed at all.
-This offers better privacy, since the list of wifi access points is not
-transmitted to Google's servers. However, it has the side effect that the
-_permission dialog is not displayed at all_. This behaviour is usually
-acceptable when the fixed location is dummy, but it can be modified if you wish.
+## 为不同网站设置位置
 
-### Why some websites detect my location although I use Location Guard?
+例如，你可以让大多数网站使用模糊保护，让一个网站始终使用东京的地点卡片，同时允许信任的地图服务获取真实位置。
 
-Some websites detect your location based on your [IP
-address](https://en.wikipedia.org/wiki/IP_address) (a numerical label associated
-with every device on the Internet), which is visible to all websites you visit.
-However, most of the time this type of geolocation is _not accurate_ and is
-limited to the city or postal/zip code level. Examples of such websites are
-[iplocation.net](https://www.iplocation.net/) and
-[tracemyip.org](https://www.tracemyip.org/).
+| 模式 | 网页收到的位置 | 如何设置 |
+| --- | --- | --- |
+| 固定位置 | 指定的经纬度 | 使用出口 IP 查询结果、搜索地址、输入经纬度或拖动地图图钉。常用位置可存为地点卡片。 |
+| 模糊保护 | 在真实位置附近随机偏移的坐标 | 默认使用中档。低、中、高三档的初始保护半径分别为 200、500、2000 米，可调整半径和缓存时长。 |
+| 真实位置 | 浏览器在授权后提供的位置 | 建议只对信任的网站添加白名单。全局暂停也会放行真实位置。 |
 
-Location Guard does not protect your IP address; it hides the location revealed
-by the browser through the JavaScript API, which is usually _very accurate_.
-More information about how the browser obtains your location can be found
-[here](https://www.mozilla.org/firefox/geolocation/).
+在 **打开完整控制台 → 网站规则与白名单** 中管理域名。精确域名优先，其次是最具体的通配规则，最后使用全局默认。`*.example.com` 匹配 `shop.example.com` 等子域名，不匹配 `example.com` 本身。移除单站规则后，下一级匹配规则会重新生效。
 
-To hide your IP address you need to use some anonymous communication system such
-as [Tor](https://www.torproject.org/). Note, however, that even if your IP
-address is hidden, your browser can still reveal your location through
-JavaScript, so you need to also use Location Guard.
+控制台的 **定位输出实时自测** 使用全局策略。要核对某个网站的独立规则，请在该网站打开工具栏弹窗，查看生效范围和定位模式。
 
-### How Location Guard uses my information?
+## 查看定位请求和管理缓存
 
-Location Guard takes your privacy seriously! First, the extension itself has no
-"special permission" to access your location, it can obtain it only when a
-website asks for it and only if you allow access in the permission dialog.
+打开 **控制台 → 请求与缓存**，无需切换当前定位模式。
 
-Location Guard's protection logic runs locally and does not send your detected
-location to a Location Guard server. A website requesting geolocation receives
-the protected location selected by the extension.
+- **最近定位请求**按时间倒序显示请求域名、时间、策略来源、模式和返回结果。固定和模糊模式显示网页收到的坐标，真实位置只显示放行状态。持续定位可能产生多条记录。可随时清空日志。
+- **模糊位置缓存**按档位显示剩余时间。低、中、高档默认分别缓存 10、30、60 分钟。同档位的网站共用缓存。清除一个档位不会影响其他档位，也可以一次清除全部。下次请求定位时才会生成新偏移。缓存期间浏览器仍可能调用设备定位。
 
-The options and demo maps load map tiles from OpenStreetMap, and address
-searches use OpenRouteService. Opening a map around your current location can
-therefore reveal the viewed map area to those providers through the requested
-tile coordinates. Avoid the "current location" map control if you do not want
-to make those requests.
+## 数据与隐私
 
-Location Guard also never stores your real location. The _fake_ location is
-cached for a small period of time; if a website asks for your location during
-this time the cached fake location will be returned. This improves privacy by
-avoiding to generate too many fake locations which would be centered around the
-real one. The cache period can be configured from the extension's options
-(Privacy Levels tab) and there is also a button to delete the cache.
+- **本地存储**保存设置、地点卡片、网站规则、模糊定位缓存和最近一次 IP 查询结果。导出的 JSON 包含地点和域名，请妥善保管。
+- **请求日志**仅保存在本地浏览器会话中，最多 50 条，跳过隐身窗口和控制台自测。日志不保存网页路径、查询参数或设备原始坐标。日志与模糊缓存均不进入 JSON 备份。IP 卡片的地区、服务商和更新时间随卡片导出，不包含查询返回的 IP 字段。
+- **IP 查询**仅在点击查询或确认刷新 IP 卡片时联系服务商。服务商会看到此次请求的出口 IP。
+- **地图与地址搜索**会产生外部请求。OpenStreetMap 可从瓦片请求得知查看的区域，Photon（Komoot）会收到主动提交的地址。直接输入经纬度在本地解析，地图仍会加载对应区域的瓦片。
+- **固定位置免授权弹窗**默认开启。开启时扩展直接返回固定坐标，不调用设备定位。模糊保护和真实位置模式需要浏览器提供原始定位。
 
-### What is the technology behind Location Guard?
+## 开发与测试
 
-Location Guard is a product of research carried out at the Ecole Polytechnique of Paris,
-CNRS and Inria. It is based on work by [Miguel Andrés](http://www.lix.polytechnique.fr/~mandres),
-[Nicolás Bordenabe](https://www.nbordenabe.me/),
-[Kostas Chatzikokolakis](https://www.chatzi.org/),
-[Catuscia Palamidessi](http://www.lix.polytechnique.fr/~catuscia/) and
-[Marco Stronati](http://www.stronati.org/).
+界面采用 React、TypeScript、Tailwind CSS 和 shadcn/ui，通过 Vite 构建。后台服务和定位拦截脚本保留原生 JavaScript。界面支持简体中文、英语及跟随浏览器语言。
 
-Location Guard implements a [location obfuscation](https://en.wikipedia.org/wiki/Location_obfuscation)
-technique based on adding noise from a 2-dimensional
-[Laplace distribution](https://en.wikipedia.org/wiki/Laplace_distribution).
-This method can be formally shown to provide a privacy guarantee which is a variant
-of [Differential Privacy](https://en.wikipedia.org/wiki/Differential_privacy).
-More details can be found in the [CCS'13 paper](http://arxiv.org/abs/1212.1984),
-or in the [PhD thesis](https://pastel.archives-ouvertes.fr/tel-01098088/document)
-of Nicolas Bordenabe.
+```sh
+npm test                         # 类型检查、构建、原生脚本与打包测试
+npx playwright install chromium  # 首次运行浏览器测试时安装
+npm run test:browser             # 在临时 Chromium 配置中加载构建产物
+```
 
-#### Complete list of publications related to Location Guard
+## 项目来源与致谢
 
-##### Theses
+GeoAlign 基于 [Location-Guard-V3](https://github.com/mrfanii/Location-Guard-V3) 改良而来，沿用其浏览器定位拦截机制，重写了工具栏和控制台，增加出口 IP 定位、地点卡片与单站规则的联动。
 
-* **Measuring Privacy with Distinguishability Metrics: Definitions, Mechanisms and Application to Location Privacy**.  
-  N. Bordenabe.
-  _PhD dissertation_, École Polytechnique, Paris, 2014.
-  [SIGSAC Doctoral Dissertation Award 2015](http://www.sigsac.org/award/diss-awards.html).
-  [[pdf](https://pastel.archives-ouvertes.fr/tel-01098088/document)]
+- 感谢 [Milad Fani](https://github.com/mrfanii) 对 Location-Guard-V3 的维护和 Manifest V3 适配。
+- 感谢 Kostas Chatzikokolakis 和 [Location Guard](https://github.com/chatziko/location-guard) 的所有贡献者奠定定位隐私保护的基础。
 
-* **Designing Location Privacy Mechanisms for flexibility over time and space**.
-  M. Stronati.
-  _PhD dissertation_, École Polytechnique, Paris, 2015. [[pdf](https://pastel.archives-ouvertes.fr/tel-01243295/document)]
-
-##### Papers
-
-* **Geo-Indistinguishability: Differential Privacy for Location-Based Systems**.  
-  M. Andres, N. Bordenabe, K. Chatzikokolakis and C. Palamidessi.  
-  _Proc. of CCS '13_, ACM, pp. 901-914, 2013. [[report](http://arxiv.org/abs/1212.1984)]
-* **Broadening the Scope of Differential Privacy Using Metrics**.  
-  K. Chatzikokolakis, M. Andres, N. Bordenabe and C. Palamidessi.  
-  _Proc. of PETS '13_, Springer, LNCS 7981, pp. 82-102, 2013. [[report](http://hal.inria.fr/hal-00767210)]
-* **A Predictive Differentially-Private Mechanism for Mobility Traces**.  
-  K. Chatzikokolakis, C. Palamidessi and M. Stronati.  
-  _Proc. of PETS '14_, Springer, LNCS 8555, pp. 21-41, 2014. [[report](http://arxiv.org/abs/1311.4008)]
-* **Optimal Geo-Indistinguishable Mechanisms for Location Privacy**.  
-  N. Bordenabe, K. Chatzikokolakis and C. Palamidessi.  
-  _Proc. of CCS '14_, ACM, pp. 251-262, 2014. [[report](http://arxiv.org/abs/1402.5029)]
-* **Geo-indistinguishability: A Principled Approach to Location Privacy**.  
-  K. Chatzikokolakis, C. Palamidessi and M. Stronati.  
-  _Proc. of ICDCIT '15_, Springer, LNCS 8956, pp. 49-72, 2015. [[report](http://hal.inria.fr/hal-01114241)]
-* **Constructing elastic distinguishability metrics for location privacy**.  
-  K. Chatzikokolakis, C. Palamidessi and M. Stronati.  
-  _PETS'15 / PoPETs_, De Gruyter Open, 2015(2): 156-170, 2015. [[report](http://arxiv.org/abs/1503.00756)]
+本项目沿用 [MIT 许可证](LICENSE)。模糊保护采用二维拉普拉斯噪声，原理见 [Geo-Indistinguishability](https://arxiv.org/abs/1212.1984)。

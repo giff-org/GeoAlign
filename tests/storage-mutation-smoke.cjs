@@ -82,6 +82,7 @@ const chrome = {
 };
 
 const context = vm.createContext({
+  URL,
   chrome,
   console,
   navigator: { userAgent: '' },

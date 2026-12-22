@@ -37,6 +37,6 @@ const fetchOk = async () => { calls++; return {ok:true,status:200,json:async()=>
   assert.notEqual(sharedResult.first, '[Circular]');
   assert.notEqual(sharedResult.second, '[Circular]');
   assert.match(fs.readFileSync('js/common.js', 'utf8'), /sanitizeLogValue/);
-  assert.match(fs.readFileSync('js/gui/popup.js', 'utf8'), /setDomainLevel.*fixed/s);
+  assert.match(fs.readFileSync('src/components/shared.tsx', 'utf8'), /['"]lookupIp['"]/);
   console.log('ip lookup smoke ok');
 })().catch((error)=>{console.error(error);process.exitCode=1;});

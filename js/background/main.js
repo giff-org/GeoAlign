@@ -3,8 +3,10 @@
 
   Browser.log('starting');
 
+  const VALID_MODES = ['fixed', 'low', 'medium', 'high', 'real'];
+
   Util.events.addListener('browser.install', function () {
-    Browser.gui.showPage('demo.html');
+    Browser.gui.showPage('options.html');
   });
 
   Browser.init('main');
@@ -19,7 +21,7 @@
     const mutation = storageMutationQueue.then(async function () {
       const st = await Browser.storage.get();
       const result = await mutator(st);
-      await Browser.storage.set(st);
+      if (!result?.error) await Browser.storage.set(st);
       return result;
     });
     storageMutationQueue = mutation.catch(function () {});
@@ -53,19 +55,25 @@
 
   Browser.rpc.register('saveLevel', function (level, radius, cacheTime) {
     return mutateStorage(function (st) {
-      if (st.levels[level].radius != radius) delete st.cachedPos[level];
+      if (cacheTime === 0 || st.levels[level].radius != radius) delete st.cachedPos[level];
       st.levels[level] = { radius: radius, cacheTime: cacheTime };
     });
   });
 
   Browser.rpc.register('saveFixedPos', function (position) {
     return mutateStorage(function (st) {
-      st.fixedPos = position;
+      const normalized = profilePosition(position);
+      if (!normalized) return { error: 'selectedInvalid' };
+      st.fixedPos = normalized;
+      const matched = Util.findMatchingBookmark(st.savedFixedPositions, null, normalized);
+      st.activeBookmarkId = matched ? matched.id : null;
+      return { position: st.fixedPos, activeBookmarkId: st.activeBookmarkId };
     });
   });
 
   function normalizeFixedPosition(position) {
-    if (!position) return null;
+    if (!position || position.latitude == null || position.longitude == null ||
+        String(position.latitude).trim() === '' || String(position.longitude).trim() === '') return null;
 
     const latitude = Number(position.latitude);
     const longitude = Number(position.longitude);
@@ -73,6 +81,18 @@
     if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
 
     return { latitude, longitude };
+  }
+
+  // Retain only the provider, region and timestamp. Never copy the raw IP into a profile.
+  function profilePosition(value) {
+    const pos = normalizeFixedPosition(value);
+    const meta = value?.ipProfile;
+    if (!pos || !meta) return pos;
+    if (!['ipwho', 'geojs', 'ipinfo'].includes(meta.provider) ||
+        typeof meta.fetchedAt !== 'string' || !Number.isFinite(Date.parse(meta.fetchedAt)) ||
+        typeof meta.region !== 'string') return null;
+    pos.ipProfile = { provider: meta.provider, region: meta.region.slice(0, 160), fetchedAt: new Date(meta.fetchedAt).toISOString() };
+    return pos;
   }
 
   function newFixedPositionBookmarkId(bookmarks) {
@@ -87,12 +107,25 @@
     return id;
   }
 
+  // Update bound snapshots in the same mutation, without activating an unrelated profile.
+  function updateCardPosition(st, bookmark, position) {
+    delete bookmark.ipProfile;
+    Object.assign(bookmark, position);
+    if (st.activeBookmarkId === bookmark.id) st.fixedPos = position;
+    for (const rule of Object.values(st.domainRules)) {
+      if (rule.bookmarkId === bookmark.id) {
+        rule.fixedPos = normalizeFixedPosition(position);
+        rule.label = bookmark.name;
+      }
+    }
+  }
+
   Browser.rpc.register('upsertFixedPositionBookmark', function (id, name, position) {
     return mutateStorage(function (st) {
       const normalizedName = String(name || '')
         .trim()
         .slice(0, 80);
-      const normalizedPosition = normalizeFixedPosition(position);
+      const normalizedPosition = profilePosition(position);
       st.savedFixedPositions = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
 
       if (!normalizedName) return { error: 'enterName' };
@@ -110,20 +143,18 @@
         });
         if (!bookmark) return { error: 'savedNoLongerExists' };
         bookmark.name = normalizedName;
-        bookmark.latitude = normalizedPosition.latitude;
-        bookmark.longitude = normalizedPosition.longitude;
+        updateCardPosition(st, bookmark, normalizedPosition);
       } else {
         bookmark = {
           id: newFixedPositionBookmarkId(st.savedFixedPositions),
           name: normalizedName,
-          latitude: normalizedPosition.latitude,
-          longitude: normalizedPosition.longitude,
+          ...normalizedPosition,
         };
         st.savedFixedPositions.push(bookmark);
+        st.fixedPos = normalizedPosition;
+        st.activeBookmarkId = bookmark.id;
       }
-
-      st.fixedPos = normalizedPosition;
-      return { bookmark, bookmarks: st.savedFixedPositions };
+      return { bookmark, bookmarks: st.savedFixedPositions, activeBookmarkId: st.activeBookmarkId };
     });
   });
 
@@ -135,11 +166,12 @@
       });
       if (!bookmark) return { error: 'savedNoLongerExists' };
 
-      const position = normalizeFixedPosition(bookmark);
+      const position = profilePosition(bookmark);
       if (!position) return { error: 'selectedInvalid' };
 
       st.fixedPos = position;
-      return { bookmark, position: st.fixedPos };
+      st.activeBookmarkId = bookmark.id;
+      return { bookmark, position: st.fixedPos, activeBookmarkId: st.activeBookmarkId };
     });
   });
 
@@ -152,16 +184,287 @@
       if (index < 0) return { error: 'savedNoLongerExists' };
 
       st.savedFixedPositions.splice(index, 1);
-      return { bookmarks: st.savedFixedPositions };
+      if (st.activeBookmarkId == id) st.activeBookmarkId = null;
+      if (st.domainRules && typeof st.domainRules === 'object') {
+        Object.keys(st.domainRules).forEach(function (domain) {
+          const rule = st.domainRules[domain];
+          if (rule && rule.bookmarkId == id) {
+            rule.bookmarkId = null;
+          }
+        });
+      }
+      return { bookmarks: st.savedFixedPositions, activeBookmarkId: st.activeBookmarkId };
     });
   });
 
+  Browser.rpc.register('setGlobalProfile', function (payload) {
+    return mutateStorage(function (st) {
+      if (!payload || VALID_MODES.indexOf(payload.mode) < 0) return { error: 'selectedInvalid' };
+      st.savedFixedPositions = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
+
+      if (payload.mode === 'fixed') {
+        if (payload.bookmarkId) {
+          const bookmark = st.savedFixedPositions.find(function (item) {
+            return item.id == payload.bookmarkId;
+          });
+          if (!bookmark) return { error: 'savedNoLongerExists' };
+          const pos = profilePosition(bookmark);
+          if (!pos) return { error: 'selectedInvalid' };
+          st.fixedPos = pos;
+          st.activeBookmarkId = bookmark.id;
+        } else if (payload.fixedPos) {
+          const pos = profilePosition(payload.fixedPos);
+          if (!pos) return { error: 'selectedInvalid' };
+          st.fixedPos = pos;
+          const matched = Util.findMatchingBookmark(st.savedFixedPositions, null, pos);
+          st.activeBookmarkId = matched ? matched.id : null;
+        }
+      }
+
+      st.defaultLevel = payload.mode;
+      if (payload.unpause !== false) st.paused = false;
+      return {
+        ok: true,
+        defaultLevel: st.defaultLevel,
+        fixedPos: st.fixedPos,
+        activeBookmarkId: st.activeBookmarkId,
+        paused: st.paused,
+      };
+    });
+  });
+
+  Browser.rpc.register('setPaused', function (value) {
+    return mutateStorage(function (st) {
+      st.paused = !!value;
+      return st.paused;
+    });
+  });
+
+  Browser.rpc.register('setDomainRule', function (rawDomain, rule) {
+    return mutateStorage(function (st) {
+      const domain = Util.normalizeDomain(rawDomain);
+      if (!domain) return { error: 'invalidDomain' };
+
+      st.domainLevel = st.domainLevel || {};
+      st.domainRules = st.domainRules || {};
+      st.savedFixedPositions = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
+
+      if (!rule || rule.mode === 'inherit') {
+        delete st.domainRules[domain];
+        delete st.domainLevel[domain];
+        if (rawDomain && rawDomain !== domain) {
+          delete st.domainRules[rawDomain];
+          delete st.domainLevel[rawDomain];
+        }
+        return { ok: true, domain: domain, rule: null, domainRules: Util.getMergedDomainRules(st) };
+      }
+
+      if (VALID_MODES.indexOf(rule.mode) < 0) return { error: 'selectedInvalid' };
+
+      let storedRule;
+      if (rule.mode === 'fixed') {
+        if (rule.bookmarkId) {
+          const bookmark = st.savedFixedPositions.find(function (item) {
+            return item.id == rule.bookmarkId;
+          });
+          if (!bookmark) return { error: 'savedNoLongerExists' };
+          const pos = normalizeFixedPosition(bookmark);
+          if (!pos) return { error: 'selectedInvalid' };
+          storedRule = {
+            mode: 'fixed',
+            bookmarkId: bookmark.id,
+            fixedPos: pos,
+            label: bookmark.name,
+            updatedAt: Date.now(),
+          };
+        } else if (rule.fixedPos) {
+          const pos = normalizeFixedPosition(rule.fixedPos);
+          if (!pos) return { error: 'selectedInvalid' };
+          const matched = Util.findMatchingBookmark(st.savedFixedPositions, null, pos);
+          storedRule = {
+            mode: 'fixed',
+            bookmarkId: matched ? matched.id : null,
+            fixedPos: pos,
+            label: String(rule.label || (matched ? matched.name : '') || '').trim().slice(0, 80),
+            updatedAt: Date.now(),
+          };
+        } else {
+          const fallbackPos = normalizeFixedPosition(st.fixedPos) || { latitude: 35.6895, longitude: 139.6917 };
+          const matched = Util.findMatchingBookmark(st.savedFixedPositions, st.activeBookmarkId, fallbackPos);
+          storedRule = {
+            mode: 'fixed',
+            bookmarkId: matched ? matched.id : null,
+            fixedPos: fallbackPos,
+            label: matched ? matched.name : '',
+            updatedAt: Date.now(),
+          };
+        }
+      } else {
+        storedRule = {
+          mode: rule.mode,
+          updatedAt: Date.now(),
+        };
+      }
+
+      if (rawDomain && rawDomain !== domain) {
+        delete st.domainRules[rawDomain];
+        delete st.domainLevel[rawDomain];
+      }
+      st.domainRules[domain] = storedRule;
+      st.domainLevel[domain] = storedRule.mode;
+      return { ok: true, domain: domain, rule: storedRule, domainRules: Util.getMergedDomainRules(st) };
+    });
+  });
+
+  Browser.rpc.register('removeDomainRule', function (rawDomain) {
+    return mutateStorage(function (st) {
+      const domain = Util.normalizeDomain(rawDomain);
+      st.domainLevel = st.domainLevel || {};
+      st.domainRules = st.domainRules || {};
+      if (domain) {
+        delete st.domainRules[domain];
+        delete st.domainLevel[domain];
+      }
+      if (rawDomain) {
+        delete st.domainRules[rawDomain];
+        delete st.domainLevel[rawDomain];
+      }
+      return { ok: true, domainRules: Util.getMergedDomainRules(st) };
+    });
+  });
+
+  Browser.rpc.register('clearDomainRules', function () {
+    return mutateStorage(function (st) {
+      st.domainRules = {};
+      st.domainLevel = {};
+      return { ok: true, domainRules: {} };
+    });
+  });
+
+  Browser.rpc.register('exportConfig', async function () {
+    const st = await Browser.storage.get();
+    return {
+      schema: 'location-guard-v3-config',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      config: {
+        language: st.language || 'auto',
+        defaultLevel: VALID_MODES.indexOf(st.defaultLevel) > -1 ? st.defaultLevel : 'medium',
+        activeBookmarkId: st.activeBookmarkId || null,
+        fixedPos: profilePosition(st.fixedPos) || { latitude: 35.6895, longitude: 139.6917 },
+        fixedPosNoAPI: !!st.fixedPosNoAPI,
+        updateAccuracy: !!st.updateAccuracy,
+        levels: st.levels,
+        savedFixedPositions: Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [],
+        domainRules: Util.getMergedDomainRules(st),
+      },
+    };
+  });
+
+  Browser.rpc.register('importConfig', function (payload) {
+    return mutateStorage(function (st) {
+      // Validate into temporary collections so a bad backup cannot partly replace live rules.
+      const invalid = { error: 'invalidConfigFile' };
+      const data = payload?.config;
+      if (payload?.schema !== 'location-guard-v3-config' || payload.version !== 1 ||
+          !VALID_MODES.includes(data?.defaultLevel) || !profilePosition(data.fixedPos) ||
+          !['auto', 'en', 'zh_CN'].includes(data.language) ||
+          typeof data.fixedPosNoAPI !== 'boolean' || typeof data.updateAccuracy !== 'boolean' ||
+          !Array.isArray(data.savedFixedPositions) || !data.domainRules ||
+          typeof data.domainRules !== 'object' || Array.isArray(data.domainRules)) return invalid;
+
+      const levels = {};
+      for (const level of ['low', 'medium', 'high']) {
+        const { radius, cacheTime } = data.levels?.[level] || {};
+        if (!Number.isFinite(radius) || radius < 40 || radius > 10000 ||
+            !Number.isFinite(cacheTime) || cacheTime < 0 || cacheTime > 1440) return invalid;
+        levels[level] = { radius, cacheTime };
+      }
+
+      const cards = new Map();
+      const names = new Set();
+      for (const card of data.savedFixedPositions) {
+        const pos = profilePosition(card);
+        if (!pos || typeof card.id !== 'string' || !card.id.trim() ||
+            typeof card.name !== 'string' || !card.name.trim() || card.name.length > 80 ||
+            cards.has(card.id) || names.has(card.name.trim().toLowerCase())) return invalid;
+        cards.set(card.id, { id: card.id, name: card.name.trim(), ...pos });
+        names.add(card.name.trim().toLowerCase());
+      }
+      if (data.activeBookmarkId != null && !cards.has(data.activeBookmarkId)) return invalid;
+
+      // Rebuild snapshots and the legacy mode index from the same validated rules.
+      const domainRules = {};
+      const domainLevel = {};
+      for (const [raw, rule] of Object.entries(data.domainRules)) {
+        const host = Util.normalizeDomain(raw);
+        if (!host || Object.hasOwn(domainRules, host) || !VALID_MODES.includes(rule?.mode)) return invalid;
+        const next = { mode: rule.mode };
+        if (rule.mode === 'fixed') {
+          if (rule.bookmarkId != null) {
+            const card = cards.get(rule.bookmarkId);
+            if (!card) return invalid;
+            next.bookmarkId = card.id;
+            next.fixedPos = normalizeFixedPosition(card);
+          } else if (rule.fixedPos != null) {
+            next.fixedPos = normalizeFixedPosition(rule.fixedPos);
+            if (!next.fixedPos) return invalid;
+          }
+        }
+        domainRules[host] = next;
+        domainLevel[host] = next.mode;
+      }
+
+      Object.assign(st, {
+        language: data.language, defaultLevel: data.defaultLevel,
+        fixedPosNoAPI: data.fixedPosNoAPI, updateAccuracy: data.updateAccuracy,
+        activeBookmarkId: data.activeBookmarkId ?? null,
+        fixedPos: profilePosition(cards.get(data.activeBookmarkId) || data.fixedPos),
+        savedFixedPositions: [...cards.values()], levels, domainRules, domainLevel, cachedPos: {},
+      });
+      return { ok: true, counts: { bookmarks: cards.size, rules: Object.keys(domainRules).length } };
+    });
+  });
+
+  function ipPosition(result) {
+    return profilePosition({
+      latitude: result.latitude, longitude: result.longitude,
+      ipProfile: {
+        provider: result.provider, fetchedAt: result.fetchedAt,
+        region: [...new Set([result.city, result.region, result.country].filter(Boolean))].join(', '),
+      },
+    });
+  }
 
   Browser.rpc.register('lookupIp', async function (provider, locale) {
     const selected = provider || 'ipwho';
     const result = await globalThis.LocationGuardIPLookup.lookup(selected, locale || 'en');
     await mutateStorage(function (st) { st.lastIpLookup = result; });
-    return result;
+    return { ...result, ...ipPosition(result) };
+  });
+
+  Browser.rpc.register('refreshIpProfile', async function (id, locale) {
+    // Keep network I/O outside the write queue. Re-read before applying a result.
+    const st = await Browser.storage.get();
+    const source = st.savedFixedPositions.find((card) => card.id === id)?.ipProfile;
+    if (!source) return { error: 'savedNoLongerExists' };
+    const result = await globalThis.LocationGuardIPLookup.lookup(source.provider, locale);
+    const position = ipPosition(result);
+    if (!position) return { error: 'queryFailed' };
+    return mutateStorage(function (current) {
+      const card = current.savedFixedPositions.find((item) => item.id === id);
+      if (card?.ipProfile?.provider !== source.provider || card.ipProfile.fetchedAt !== source.fetchedAt)
+        return { error: 'profileChanged' };
+      updateCardPosition(current, card, position);
+      return { ok: true };
+    });
+  });
+
+  Browser.rpc.register('clearLevelCache', function (level) {
+    return mutateStorage(function (st) {
+      if (!['low', 'medium', 'high'].includes(level)) return { error: 'selectedInvalid' };
+      delete st.cachedPos[level];
+    });
   });
 
   Browser.rpc.register('clearCache', function () {
@@ -185,8 +488,18 @@
 
   Browser.rpc.register('setDomainLevel', function (domain, level) {
     return mutateStorage(function (st) {
-      if (level == st.defaultLevel) delete st.domainLevel[domain];
-      else st.domainLevel[domain] = level;
+      st.domainLevel = st.domainLevel || {};
+      st.domainRules = st.domainRules || {};
+      const normalized = Util.normalizeDomain(domain) || domain;
+      if (level == st.defaultLevel) {
+        delete st.domainLevel[domain];
+        delete st.domainLevel[normalized];
+        delete st.domainRules[domain];
+        delete st.domainRules[normalized];
+      } else {
+        st.domainLevel[normalized] = level;
+        st.domainRules[normalized] = { mode: level, updatedAt: Date.now() };
+      }
     });
   });
 
@@ -211,9 +524,35 @@
     });
   });
 
+  // Session storage is isolated from content scripts, persistent settings and JSON backups.
+  let logQueue = Promise.resolve();
+  function writeLog(entry) {
+    const pending = logQueue.then(async function () {
+      const rows = entry ? (await chrome.storage.session.get('requestLog')).requestLog || [] : [];
+      if (entry) rows.unshift(entry);
+      await chrome.storage.session.set({ requestLog: rows.slice(0, 50) });
+    });
+    logQueue = pending.catch(() => {});
+    return pending;
+  }
+
+  Browser.rpc.register('recordRequest', function (request) {
+    const domain = Util.normalizeDomain(request.domain);
+    if (!domain || !VALID_MODES.includes(request.mode)) return;
+    const entry = {
+      domain, time: Date.now(), mode: request.mode, success: !!request.success,
+      scope: request.scope === 'site' ? 'site' : 'global', paused: !!request.paused,
+    };
+    if (entry.success && entry.mode !== 'real' && !entry.paused) entry.coords = normalizeFixedPosition(request.coords);
+    return writeLog(entry);
+  });
+
+  Browser.rpc.register('clearRequestLog', () => writeLog());
+
   Browser.rpc.register('restoreDefaults', function () {
     const reset = storageMutationQueue.then(async function () {
       await Browser.storage.clear();
+      if (chrome.storage.session) await writeLog();
       return await Browser.storage.get();
     });
     storageMutationQueue = reset.catch(function () {});

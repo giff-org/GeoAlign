@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "Location Guard（V3）"
+    "message": "GeoAlign"
   },
   "extensionDescription": {
-    "message": "隐藏网站获取的地理位置。"
+    "message": "按需识别当前出口 IP 的大致位置，一键应用为浏览器定位。可为不同网站单独设置固定位置、模糊保护或真实位置。"
   },
   "actionTitle": {
-    "message": "Location Guard（V3）"
+    "message": "GeoAlign"
   },
   "options": {
     "message": "选项"
@@ -105,25 +105,25 @@
     "message": "服务返回的坐标无效"
   },
   "faqGeneralTitle": {
-    "message": "Location Guard 是什么？"
+    "message": "GeoAlign 是什么？"
   },
   "faqGeneral1": {
     "message": "网站可以通过 JavaScript 请求浏览器提供位置。允许访问后，浏览器会检测位置并交给网站。"
   },
   "faqGeneral2": {
-    "message": "Location Guard 会拦截这一流程，在位置交给网站前加入随机噪声。"
+    "message": "GeoAlign 可以返回固定坐标、在真实位置附近随机偏移，或放行浏览器原始定位。你可以设置全局默认策略，也可以为网站单独指定。"
   },
   "faqGeneral3": {
-    "message": "打开演示页、在线地理定位演示或地图服务，即可查看 Location Guard 的效果。"
+    "message": "打开演示页、在线地理定位演示或地图服务，即可查看 GeoAlign 的效果。"
   },
   "onlineDemo": {
     "message": "在线演示"
   },
   "faqPrivacyTitle": {
-    "message": "Location Guard 提供怎样的隐私保护？"
+    "message": "GeoAlign 提供怎样的隐私保护？"
   },
   "faqPrivacy1": {
-    "message": "Location Guard 通过为上报位置加入可信的随机噪声来保护选定区域。"
+    "message": "GeoAlign 通过为上报位置加入可信的随机噪声来保护选定区域。"
   },
   "faqPrivacy2": {
     "message": "网站仍可能利用背景信息推测真实位置。必要时请选择更高隐私级别或拒绝位置访问。"
@@ -162,7 +162,7 @@
     "message": "启用“固定位置停用定位”后，浏览器不会执行定位查询，也不会显示定位权限对话框。"
   },
   "faqIpTitle": {
-    "message": "使用 Location Guard 时，网站为什么仍能检测位置？"
+    "message": "使用 GeoAlign 时，网站为什么仍能检测位置？"
   },
   "faqIp1": {
     "message": "有些网站会根据你的"
@@ -171,28 +171,28 @@
     "message": "进行位置估算。IP 定位通常只是城市或邮政区域级别的粗略结果。"
   },
   "faqIp3": {
-    "message": "Location Guard 保护浏览器定位，不会隐藏 IP 地址。如需隐藏 IP，请使用匿名通信系统。"
+    "message": "GeoAlign 保护浏览器定位，不会隐藏 IP 地址。如需隐藏 IP，请使用匿名通信系统。"
   },
   "faqIp4": {
     "message": "IP 快捷定位功能需要明确点击，只有点击后才会把当前代理或 VPN 出口 IP 发送给所选服务商。"
   },
   "faqInfoTitle": {
-    "message": "Location Guard 如何使用我的信息？"
+    "message": "GeoAlign 如何使用我的信息？"
   },
   "faqInfo1": {
-    "message": "保护逻辑在本地运行。扩展不会把浏览器检测到的位置发送到 Location Guard 服务器。"
+    "message": "保护逻辑在本地运行。扩展不会把浏览器检测到的位置发送到 GeoAlign 服务器。"
   },
   "faqInfo2": {
-    "message": "地图从 OpenStreetMap 加载瓦片，地址搜索使用 OpenRouteService。查看地图可能让这些服务商看到所请求的瓦片区域。"
+    "message": "地图从 OpenStreetMap 加载瓦片，地址搜索使用 Photon (Komoot)。查看地图可能让这些服务商看到所请求的瓦片区域。"
   },
   "faqInfo3": {
     "message": "扩展不会保存真实位置。虚假位置可能短暂缓存，以避免围绕真实位置反复采样。"
   },
   "faqTechnologyTitle": {
-    "message": "Location Guard 基于什么技术？"
+    "message": "GeoAlign 基于什么技术？"
   },
   "faqTechnology1": {
-    "message": "Location Guard 基于 École Polytechnique、CNRS 和 Inria 的研究，采用地理不可区分性技术。"
+    "message": "GeoAlign 基于 École Polytechnique、CNRS 和 Inria 的研究，采用地理不可区分性技术。"
   },
   "faqTechnology2": {
     "message": "该机制从二维拉普拉斯分布中抽取噪声。详情请阅读"
@@ -240,7 +240,7 @@
     "message": "确定要恢复默认选项吗？"
   },
   "cacheDeleted": {
-    "message": "位置缓存已删除"
+    "message": "已清除，下次请求时会重新生成偏移。"
   },
   "dontCache": {
     "message": "不缓存"
@@ -285,7 +285,7 @@
     "message": "获取位置时发生以下错误：\\n\\n$1"
   },
   "demoInstalled": {
-    "message": "Location Guard 已成功安装。"
+    "message": "GeoAlign 已成功安装。"
   },
   "demoIllustrates": {
     "message": "本演示将介绍使用方法。"
@@ -300,13 +300,13 @@
     "message": "要继续，请允许访问位置。"
   },
   "demoFixed": {
-    "message": "Location Guard 已将其替换为你配置的固定位置。"
+    "message": "GeoAlign 已将其替换为你配置的固定位置。"
   },
   "demoReal": {
-    "message": "Location Guard 未修改该位置。"
+    "message": "GeoAlign 未修改该位置。"
   },
   "demoNoise": {
-    "message": "Location Guard 加入了噪声，使位置不再十分精确。"
+    "message": "GeoAlign 加入了噪声，使位置不再十分精确。"
   },
   "demoDisclosed": {
     "message": "这是浏览器披露的位置。"
@@ -318,7 +318,7 @@
     "message": "表示已发起位置请求。"
   },
   "activeExtension": {
-    "message": "表示 Location Guard 正在运行。"
+    "message": "表示 GeoAlign 正在运行。"
   },
   "search": {
     "message": "搜索"
@@ -393,13 +393,13 @@
     "message": "关闭"
   },
   "pauseLocation": {
-    "message": "暂停 Location Guard"
+    "message": "暂停 GeoAlign"
   },
   "resumeLocation": {
-    "message": "恢复 Location Guard"
+    "message": "恢复 GeoAlign"
   },
   "pausedTitle": {
-    "message": "Location Guard 已暂停"
+    "message": "GeoAlign 已暂停"
   },
   "privacyTitle": {
     "message": "隐私级别：$1"
@@ -475,5 +475,344 @@
   },
   "applyAndFixSite": {
     "message": "应用并固定当前站点"
+  },
+  "invalidDomain": {
+    "message": "请输入有效的网站域名（例如：example.com）。"
+  },
+  "invalidConfigFile": {
+    "message": "配置文件格式无效。"
+  },
+  "workspaceTitle": {
+    "message": "GeoAlign 控制台"
+  },
+  "tabCockpit": {
+    "message": "定位主控台"
+  },
+  "tabSiteRules": {
+    "message": "网站规则与白名单"
+  },
+  "tabSettingsGuide": {
+    "message": "设置与原理"
+  },
+  "scopeCurrentSite": {
+    "message": "当前网站"
+  },
+  "scopeGlobal": {
+    "message": "全局默认"
+  },
+  "scopeSystemTab": {
+    "message": "当前为浏览器内部页面，以下操作作用于全局默认"
+  },
+  "statusActive": {
+    "message": "保护生效中"
+  },
+  "statusWhitelist": {
+    "message": "白名单放行"
+  },
+  "statusRealExposed": {
+    "message": "真实位置未隐藏"
+  },
+  "statusPaused": {
+    "message": "全局已暂停"
+  },
+  "statusSiteRuleBadge": {
+    "message": "单站规则"
+  },
+  "statusGlobalBadge": {
+    "message": "跟随全局"
+  },
+  "effectiveOutputForSite": {
+    "message": "$1 当前获取到的位置"
+  },
+  "effectiveOutputGlobal": {
+    "message": "未设独立规则网站的全局默认输出"
+  },
+  "modeFixedTitle": {
+    "message": "固定位置"
+  },
+  "modeFixedDesc": {
+    "message": "使用常用地点、地图选点或出口 IP 所在地。"
+  },
+  "modeNoiseTitle": {
+    "message": "模糊保护"
+  },
+  "modeNoiseDesc": {
+    "message": "在真实位置附近随机偏移，可调节保护范围。"
+  },
+  "modeRealTitle": {
+    "message": "真实位置"
+  },
+  "modeRealDesc": {
+    "message": "授权后直接提供真实位置，建议仅对信任网站放行。"
+  },
+  "modeActivePill": {
+    "message": "当前生效"
+  },
+  "modeActivatePill": {
+    "message": "点击启用"
+  },
+  "locationCardsTitle": {
+    "message": "地点配置卡片"
+  },
+  "locationCardsDesc": {
+    "message": "点击任意卡片即可立即切换并启用该固定位置。"
+  },
+  "customPinCard": {
+    "message": "地图自定义选点"
+  },
+  "noSavedCardsYet": {
+    "message": "暂未保存常用地点卡片。可在右侧地图选点或查询出口 IP 后保存。"
+  },
+  "newCardPlaceholder": {
+    "message": "卡片名称（如：东京节点、上海家里）"
+  },
+  "saveAsCard": {
+    "message": "存为地点卡片"
+  },
+  "updateCard": {
+    "message": "更新此卡片"
+  },
+  "useThisCard": {
+    "message": "使用中"
+  },
+  "noiseLowTitle": {
+    "message": "低档模糊"
+  },
+  "noiseLowScene": {
+    "message": "街区级偏移，适合同城外卖、打车等需要较近范围的服务"
+  },
+  "noiseMediumTitle": {
+    "message": "中档模糊"
+  },
+  "noiseMediumScene": {
+    "message": "社区级偏移，隐藏具体小区与楼栋，推荐作为日常模糊档位"
+  },
+  "noiseHighTitle": {
+    "message": "高档模糊"
+  },
+  "noiseHighScene": {
+    "message": "城区级偏移，仅暴露大致城市方向，适合天气与资讯类网站"
+  },
+  "refreshFakeCache": {
+    "message": "清除当前档位缓存"
+  },
+  "selfTestTitle": {
+    "message": "定位输出实时自测"
+  },
+  "selfTestDesc": {
+    "message": "直接调用浏览器定位接口，实测网站此刻通过扩展拿到的最终坐标与精度。"
+  },
+  "runSelfTest": {
+    "message": "立即自测输出"
+  },
+  "selfTestRunning": {
+    "message": "正在请求定位接口…"
+  },
+  "selfTestSuccessFixed": {
+    "message": "已直接返回固定坐标（$1），未触发系统真实定位。"
+  },
+  "selfTestSuccessProtected": {
+    "message": "已拦截并返回保护后坐标（$1），汇报精度 ±$2 米。"
+  },
+  "selfTestSuccessReal": {
+    "message": "当前未隐藏，直接返回真实坐标（$1），精度 ±$2 米。"
+  },
+  "reloadTabPrompt": {
+    "message": "配置已更新，刷新当前网页即可按新位置生效"
+  },
+  "reloadTabBtn": {
+    "message": "刷新网页"
+  },
+  "reloadedToast": {
+    "message": "已刷新当前网页"
+  },
+  "followGlobal": {
+    "message": "跟随全局默认"
+  },
+  "whitelistSiteAction": {
+    "message": "加入白名单（放行真实位置）"
+  },
+  "bindLocationCard": {
+    "message": "绑定指定地点卡片"
+  },
+  "siteRulesTitle": {
+    "message": "单网站独立规则与信任白名单"
+  },
+  "siteRulesDesc": {
+    "message": "为不同网站单独指定真实位置白名单、专属地点卡片或模糊档位；未列出的网站自动跟随全局默认配置。"
+  },
+  "domainInputPlaceholder": {
+    "message": "输入域名或网址（例如：my-site.dev 或 map.baidu.com）"
+  },
+  "addSiteRule": {
+    "message": "添加规则"
+  },
+  "clearAllRules": {
+    "message": "清空全部规则"
+  },
+  "clearAllRulesConfirm": {
+    "message": "确定清空所有自定义网站规则，让全部网站恢复跟随全局默认吗？"
+  },
+  "noSiteRulesYet": {
+    "message": "暂无单网站规则。你可以在上方将私人信任网站加入真实位置白名单，或为特定网站绑定独立地点卡片。"
+  },
+  "colDomain": {
+    "message": "网站域名"
+  },
+  "colAssignedProfile": {
+    "message": "绑定的配置策略"
+  },
+  "colEffectiveDetail": {
+    "message": "实际输出说明"
+  },
+  "colActions": {
+    "message": "操作"
+  },
+  "ruleWhitelistLabel": {
+    "message": "白名单（真实位置）"
+  },
+  "ruleCardPrefix": {
+    "message": "地点卡片：$1"
+  },
+  "ruleCustomCoordPrefix": {
+    "message": "自定义固定坐标（$1）"
+  },
+  "ruleNoisePrefix": {
+    "message": "模糊保护：$1（±$2 米）"
+  },
+  "backupTitle": {
+    "message": "配置备份与迁移"
+  },
+  "backupDesc": {
+    "message": "将所有常用地点卡片、网站白名单与规则及模糊参数导出为本地 JSON 文件，或从备份文件恢复。"
+  },
+  "exportJson": {
+    "message": "导出配置 JSON"
+  },
+  "importJson": {
+    "message": "导入配置 JSON"
+  },
+  "importSuccess": {
+    "message": "导入成功：已恢复 $1 张地点卡片与 $2 条网站规则。"
+  },
+  "exportSuccess": {
+    "message": "配置文件已导出。"
+  },
+  "openWorkspace": {
+    "message": "打开完整控制台"
+  },
+  "manageSiteRules": {
+    "message": "网站规则 ($1)"
+  },
+  "quickSwitchLabel": {
+    "message": "一键切换配置"
+  },
+  "noPermissionPromptHint": {
+    "message": "固定位置模式下直接拦截返回坐标，不触发系统 GPS 且不弹出浏览器定位授权框。"
+  },
+  "mapPickHint": {
+    "message": "点击、拖动或搜索会立即更改全局图钉。地址搜索由 Photon (Komoot) 提供。"
+  },
+  "searchPlaceOrCoord": {
+    "message": "搜索城市、地址，或直接输入 纬度, 经度…"
+  },
+  "realModeBannerWarn": {
+    "message": "当前全局默认处于「真实位置」，所有未设规则的网站都能读取真实定位。若只需放行私人或常用网站，建议开启全局保护并将特定域名加入「网站白名单」。"
+  },
+  "effectiveTimingHint": {
+    "message": "新的定位请求立即生效；对于已打开的网页，刷新页面或重新点击网页内的定位按钮即可获取新位置。"
+  },
+  "rename": {
+    "message": "改名"
+  },
+  "copied": {
+    "message": "已复制坐标"
+  },
+  "radiusPreview": {
+    "message": "保护范围预览"
+  },
+  "previewOnly": {
+    "message": "以固定图钉为示例中心"
+  },
+  "wildcardHelp": {
+    "message": "*.example.com 仅匹配子域名，精确规则优先。"
+  },
+  "wildcardApplied": {
+    "message": "继承自 $1，可在工作台管理此规则。"
+  },
+  "removeOverride": {
+    "message": "移除单站覆盖，恢复继承"
+  },
+  "skipPrompt": {
+    "message": "固定位置免授权弹窗"
+  },
+  "importConfirm": {
+    "message": "用此文件替换现有地点、网站规则和设置？"
+  },
+  "testHint": {
+    "message": "自测使用全局策略，不套用网站规则。预览会加载结果附近的 OpenStreetMap 瓦片。"
+  },
+  "faqProfileTitle": {
+    "message": "切换地点卡片会重新查询 IP 吗？"
+  },
+  "faqProfile1": {
+    "message": "在控制台应用 IP 查询结果后，点击「存为地点卡片」。切换时直接使用本地坐标，仅主动查询或手动刷新 IP 卡片时联系服务商。"
+  },
+  "faqCredits": {
+    "message": "GeoAlign 基于 Milad Fani 维护的 Location-Guard-V3 改良而来。感谢 Milad Fani、原版 Location Guard 作者 Kostas Chatzikokolakis 及所有贡献者。"
+  },
+  "tabActivity": {
+    "message": "请求与缓存"
+  },
+  "noiseCache": {
+    "message": "模糊位置缓存"
+  },
+  "clearCaches": {
+    "message": "清除全部档位"
+  },
+  "clearOne": {
+    "message": "清除"
+  },
+  "cacheEmpty": {
+    "message": "暂无缓存"
+  },
+  "cacheExpired": {
+    "message": "已过期"
+  },
+  "cacheRemaining": {
+    "message": "剩余 $1（分:秒）"
+  },
+  "cacheHint": {
+    "message": "相同档位的网站共用一个模糊位置。清除后，下次请求定位时会重新生成偏移。"
+  },
+  "requestLog": {
+    "message": "最近定位请求"
+  },
+  "clearLog": {
+    "message": "清空日志"
+  },
+  "logHint": {
+    "message": "只在本次浏览器会话中保留最近 50 条记录。跳过隐身窗口和自测，不记录网页路径及原始定位坐标。"
+  },
+  "noRequests": {
+    "message": "网站请求定位后，记录会显示在这里。"
+  },
+  "realHidden": {
+    "message": "已放行，未记录坐标"
+  },
+  "requestFailed": {
+    "message": "定位失败"
+  },
+  "profileUpdated": {
+    "message": "更新于"
+  },
+  "refreshIpProfile": {
+    "message": "刷新 IP 卡片"
+  },
+  "refreshIpConfirm": {
+    "message": "向 $1 查询当前出口 IP 并替换「$2」的坐标？绑定此卡片的网站也会使用新坐标。"
+  },
+  "profileChanged": {
+    "message": "查询期间卡片已变更，请核对后再刷新。"
   }
 }

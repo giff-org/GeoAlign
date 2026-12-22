@@ -1,0 +1,197 @@
+import { useState } from 'react';
+import { Check, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { change, coords, profile, providers, i18n, t, type CardPoint, type Point, type Settings } from '@/lib/guard';
+import { MapView, SearchPlace } from './Map';
+import { IP } from './shared';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+
+export function Fixed({ st }: { st: Settings }) {
+  const [query, filter] = useState('');
+  const [name, setName] = useState('');
+  const [editing, edit] = useState('');
+  const [refreshing, setRefreshing] = useState('');
+  const [notice, show] = useState('');
+  const cards = st.savedFixedPositions.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
+  async function refresh(card: CardPoint) {
+    const meta = card.ipProfile;
+    if (!meta || !confirm(t('refreshIpConfirm', [providers[meta.provider], card.name]))) return;
+    setRefreshing(card.id);
+    show('');
+    if (await change('refreshIpProfile', card.id, i18n.language)) show(t('locationUpdated'));
+    setRefreshing('');
+  }
+
+  async function pick(p: Point, title = '') {
+    if (await change('saveFixedPos', p)) {
+      setName(title);
+      edit('');
+      show('');
+    }
+  }
+  return (
+    <div className="split">
+      <section className="panel">
+        <div className="row">
+          <h2>{t('locationCardsTitle')}</h2>
+          <small>{st.savedFixedPositions.length}</small>
+        </div>
+        <Input
+          type="search"
+          aria-label={t('search')}
+          placeholder={t('search')}
+          value={query}
+          onChange={(e) => filter(e.target.value)}
+        />
+        <TooltipProvider>
+          <div className="space-y-2 max-h-80 overflow-auto p-0.5">
+            {!cards.length && <p>{t(query ? 'noResults' : 'noSavedCardsYet')}</p>}
+            {cards.map((card) => (
+              <div className="flex items-center" key={card.id}>
+                <button
+                  className="pick flex-1 min-w-0"
+                  aria-pressed={st.activeBookmarkId === card.id}
+                  onClick={() => {
+                    edit('');
+                    setName('');
+                    change('setGlobalProfile', profile('fixed', card.id));
+                  }}
+                >
+                  <b>{card.name}</b>
+                  {st.activeBookmarkId === card.id && <Check className="inline ml-1 size-4" />}
+                  <small className="block tabular-nums">{coords(card)}</small>
+                  {card.ipProfile && (
+                    <small className="block mt-1">
+                      {providers[card.ipProfile.provider]} · {card.ipProfile.region}
+                      <br />
+                      {t('profileUpdated')}{' '}
+                      {new Date(card.ipProfile.fetchedAt).toLocaleString(i18n.language.replace('_', '-'))}
+                    </small>
+                  )}
+                </button>
+                {card.ipProfile && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    disabled={!!refreshing || !!editing}
+                    aria-label={t('refreshIpProfile') + ' ' + card.name}
+                    title={t('refreshIpProfile')}
+                    onClick={() => refresh(card)}
+                  >
+                    <RefreshCw className={refreshing === card.id ? 'animate-spin' : ''} />
+                  </Button>
+                )}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t('copy')}
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(card.latitude + ', ' + card.longitude);
+                        show(t('copied'));
+                      }}
+                    >
+                      <Copy />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('copy')}</TooltipContent>
+                </Tooltip>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t('rename')}
+                  onClick={() => {
+                    edit(card.id);
+                    setName(card.name);
+                  }}
+                >
+                  <Pencil />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t('delete')}
+                  onClick={() => {
+                    if (confirm(t('deleteConfirm', [card.name]))) change('deleteFixedPositionBookmark', card.id);
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </TooltipProvider>
+        {editing && (
+          <form
+            className="flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const card = st.savedFixedPositions.find((c) => c.id === editing);
+              if (card && (await change('upsertFixedPositionBookmark', editing, name, card))) {
+                edit('');
+                setName('');
+              }
+            }}
+          >
+            <Input
+              aria-label={t('name')}
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button>{t('rename')}</Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                edit('');
+                setName('');
+              }}
+            >
+              {t('close')}
+            </Button>
+          </form>
+        )}
+        {notice && <small role="status">{notice}</small>}
+        <IP apply={pick} />
+      </section>
+      <section className="panel">
+        <div className="row flex-wrap">
+          <h2>{t('customPinCard')}</h2>
+          <span className="tabular-nums">{coords(st.fixedPos)}</span>
+        </div>
+        <SearchPlace pick={pick} />
+        <div className="h-80">
+          <MapView point={st.fixedPos} pick={pick} />
+        </div>
+        <p>{t('mapPickHint')}</p>
+        {!editing && (
+          <form
+            className="flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await change('upsertFixedPositionBookmark', null, name, st.fixedPos)) {
+                setName('');
+                filter('');
+                show(t('locationSaved'));
+              }
+            }}
+          >
+            <Input
+              required
+              maxLength={80}
+              placeholder={t('newCardPlaceholder')}
+              aria-label={t('name')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button>{t('saveAsCard')}</Button>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}

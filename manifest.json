@@ -1,7 +1,7 @@
 {
   "name": "__MSG_extensionName__",
   "manifest_version": 3,
-  "version": "3.1.1",
+  "version": "1.0.0",
   "action": {
     "default_icon": {
       "128": "images/pin_128.png"
@@ -13,7 +13,7 @@
     "service_worker": "js/background.js"
   },
   "description": "__MSG_extensionDescription__",
-  "homepage_url": "https://github.com/mrfanii/Location-Guard-V3",
+  "homepage_url": "https://github.com/giff-org/Location-Guard-V3",
   "icons": {
     "128": "images/pin_128.png"
   },
