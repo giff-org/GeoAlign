@@ -1,0 +1,27 @@
+Choose the location a website receives from Chrome. GeoAlign lets you use a fixed point, share an approximate location or allow the original browser location for a site you trust.
+
+Match a location to your exit IP
+
+After switching a VPN or proxy, open GeoAlign and choose Current Site or Global Default. Expand Quick locate by current IP, choose a provider and run the lookup. Check the city and coordinates before applying them. An IP lookup is an estimate. GeoAlign does not change your IP address or network route.
+
+Save places you use often
+
+In the workspace, select Fixed Location. Search for a place, enter latitude and longitude, drag the map pin or apply an IP lookup result. Save it as a named card. Switching cards reuses the saved coordinates without another IP lookup. Refresh an IP card only when you want to update it and the websites linked to it.
+
+Choose a different setting for each site
+
+• Use a fixed location to test a local search or a map in another city. By default this mode returns the selected coordinates without requesting device location.
+• Use Fuzzy Protection for nearby results. Adjust the random offset and how long to reuse it. An offset does not guarantee a maximum distance.
+• Allow Real Location for sites you trust, subject to browser permission. Exact site rules take priority over wildcard rules and global defaults.
+
+Check what a site received
+
+Open Requests & Cache to see the latest 50 location requests in this browser session. The local log shows the requesting domain, time, policy and outcome. It shows fixed and randomized coordinates, but omits original device coordinates. Clear the log or an individual cache at any time. The workspace self-test checks your global setting.
+
+Privacy and controls
+
+GeoAlign needs site access so it can handle location requests as pages and embedded frames load. Settings and profiles stay in local extension storage. IP lookups and confirmed profile refreshes contact ipwho.is, GeoJS or IPinfo. Maps request tiles from OpenStreetMap. Address searches send the submitted text to Photon by Komoot. No account is required.
+
+Available in English and Simplified Chinese. Export your settings and rules to a private JSON backup.
+
+GeoAlign builds on Location-Guard-V3 by Milad Fani and the original Location Guard by Kostas Chatzikokolakis and contributors.

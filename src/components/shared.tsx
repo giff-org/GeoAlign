@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Globe2, MapPin, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Globe2, ShieldCheck, ShieldOff } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -35,7 +35,7 @@ export function Choice({
 export function Brand() {
   return (
     <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-      <MapPin className="size-7 fill-emerald-100 text-emerald-800" />
+      <img className="size-8" src="images/pin_128.png" alt="" />
       {t('extensionName')}
     </h1>
   );

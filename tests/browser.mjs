@@ -24,6 +24,9 @@ try {
   const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 10000 }));
 
   const url = worker.url().split('/js/')[0] + '/';
+  async function checkBrand(page) {
+    await page.waitForFunction(() => document.querySelector('h1 img')?.naturalWidth === 128);
+  }
   const options = await context.newPage();
   context.setDefaultTimeout(5000);
   await context.route('https://*.tile.openstreetmap.org/**', (r) => r.abort());
@@ -31,6 +34,7 @@ try {
   await options.locator('.leaflet-container').waitFor();
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'GeoAlign');
   assert.equal(await options.title(), 'GeoAlign Workspace');
+  await checkBrand(options);
 
   await options.screenshot({ path: shots + '/lg-noise.png' });
   await options
@@ -89,6 +93,7 @@ try {
   const popup = await context.newPage();
   await popup.goto(url + 'popup.html?tabId=' + tabId);
   await popup.getByText('example.test', { exact: true }).first().waitFor();
+  await checkBrand(popup);
   await popup.screenshot({ path: shots + '/lg-popup.png', clip: { x: 0, y: 0, width: 380, height: 620 } });
   await popup.getByRole('button', { name: /Office/ }).click();
   await popup.getByText('Reload Page').waitFor();

@@ -1,0 +1,6 @@
+No login, subscription or special hardware required. Use a regular Chrome window with site access enabled.
+
+1. Open GeoAlign > Open Workspace > Fixed Location. Enter 48.85661, 2.35222 in map search, press Enter and save a card named Paris. Run Live Geolocation Self-Test. Expect the Paris coordinates.
+2. On an HTTPS site that requests location, select Current Site > Paris in the popup. Reload and request location. Change the global default to Fuzzy Protection. The site should still receive Paris. Remove the override.
+3. Grant browser location permission for fuzzy mode. Request location twice. Check the domain, mode and cache in Requests & Cache. Clear a level or the log.
+4. In Fixed Location, expand Quick locate by current IP. Query a provider, apply the result and save a new card. Switching cards reuses coordinates. Refreshing an IP card requires confirmation. External services may be rate-limited.

@@ -41,6 +41,19 @@ for (const htmlFile of ['demo.html', 'faq.html', 'options.html', 'popup.html']) 
 
 const { unzipSync } = require('fflate');
 const archive = unzipSync(fs.readFileSync('releases/geoalign-' + manifest.version + '.zip'));
+// The store and installation icon must match, including in the final ZIP.
+const storeIcon = fs.readFileSync('store/assets/geoalign-icon-128.png');
+assert.ok(storeIcon.equals(archive[manifest.icons['128']]), 'store and package icons differ');
+for (const size of [16, 19, 32, 38, 128]) {
+  const active = manifest.action.default_icon[size];
+  const disabled = 'images/pin_disabled_' + size + '.png';
+  for (const name of [active, disabled]) {
+    const png = Buffer.from(archive[name]);
+    assert.equal(png.readUInt32BE(16), size, name);
+    assert.equal(png.readUInt32BE(20), size, name);
+  }
+  assert.ok(!Buffer.from(archive[active]).equals(archive[disabled]), 'toolbar states must differ');
+}
 for (const file of [
   'manifest.json',
   ...firstPartyFiles,
