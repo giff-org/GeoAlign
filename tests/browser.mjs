@@ -38,17 +38,24 @@ try {
     const original = fetch;
     globalThis.requests = [];
     globalThis.fetch = (url, options) => {
-      if (!/^https?:/.test(String(url))) return original(url, options);
-      globalThis.requests.push(String(url));
+      const href = url instanceof Request ? url.url : String(url);
+      if (!/^https?:/.test(href)) return original(url, options);
+      globalThis.requests.push(href);
       return Promise.resolve(new Response(null, { status: 503 }));
     };
   });
+  const requestCounts = async () => ({
+    background: await worker.evaluate(() => globalThis.requests.length),
+    http: external.length,
+  });
+  const beforeOptions = await requestCounts();
   await options.goto(url + 'options.html');
   await options.getByText('90% error radius').waitFor();
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'GeoAlign');
   assert.equal(await options.title(), 'GeoAlign Workspace');
   await checkBrand(options);
 
+  assert.deepEqual(await requestCounts(), beforeOptions, 'Opening Options must stay offline');
   await options.screenshot({ path: shots + '/lg-noise.png' });
   await options
     .getByRole('button', { name: /Fixed Location/ })
@@ -56,6 +63,7 @@ try {
     .click();
   const lookup = options.getByRole('button', { name: 'Query current IP location' });
   await lookup.waitFor();
+  assert.deepEqual(await requestCounts(), beforeOptions, 'Opening Options and Fixed must stay offline');
   await context.setOffline(true);
   await options.getByText('Enter coordinates manually').click();
   const manual = options.locator('form:has(input[name=latitude])');
@@ -78,8 +86,51 @@ try {
   await manual.getByLabel('Longitude').fill('121.4');
   await manual.getByRole('button').click();
   await options.getByText('31.20000, 121.40000', { exact: true }).first().waitFor();
+  // A repeated manual submission must preserve the unbound point's regional overrides.
+  for (const [field, value] of [['Time zone', 'Asia/Shanghai'], ['Website language', 'zh-CN']]) {
+    await options.getByRole('combobox', { name: field, exact: true }).click();
+    await options.getByRole('option', { name: 'Custom', exact: true }).click();
+    await options.getByLabel(field + ' · Custom').fill(value);
+  }
+  await options.getByRole('button', { name: 'Save regional settings' }).click();
+  const saved = options.getByText('Saved. Reload open pages.');
+  await saved.waitFor();
+  const original = await position();
+  assert.deepEqual(original.regional, { timeZone: 'Asia/Shanghai', locale: 'zh-CN' });
+  await manual.getByRole('button').click();
+  const { config: repeated } = await options.evaluate(() => chrome.runtime.sendMessage({ method: 'exportConfig', args: [] }));
+  assert.equal(repeated.activeBookmarkId, null);
+  assert.deepEqual(repeated.fixedPos, original);
+  assert.deepEqual(await position(), original);
+
+  // A change from another workspace must invalidate the old inputs and saved notice.
+  await options.evaluate(() => chrome.runtime.sendMessage({ method: 'setRegional', args: [null, { locale: 'en-GB' }] }));
+  await saved.waitFor({ state: 'hidden' });
+  assert.equal(await options.getByLabel('Website language · Custom').inputValue(), 'en-GB');
+  assert.equal(await options.getByLabel('Time zone · Custom').count(), 0);
+  await manual.getByLabel('Latitude').fill('32');
+  await manual.getByRole('button').click();
+  await options.getByText('32.00000, 121.40000', { exact: true }).first().waitFor();
+  assert.equal(await options.getByLabel('Website language · Custom').count(), 0);
+  assert.deepEqual((await position()).regional || {}, {});
+  await manual.getByLabel('Latitude').fill('31.2');
+  await manual.getByRole('button').click();
+  await options.getByText('31.20000, 121.40000', { exact: true }).first().waitFor();
   await context.setOffline(false);
   assert.deepEqual(await worker.evaluate(() => globalThis.requests), []);
+  // Deleting the card being renamed must immediately release the other controls.
+  const cardName = options.getByPlaceholder(/Card name/);
+  await cardName.fill('Temporary');
+  await options.getByText('Save as Card', { exact: true }).click();
+  await options.getByRole('button', { name: 'Rename', exact: true }).click();
+  assert.equal(await manual.getByRole('button').isDisabled(), true);
+  assert.equal(await lookup.isDisabled(), true);
+  options.once('dialog', (dialog) => dialog.accept());
+  await options.getByRole('button', { name: 'Delete', exact: true }).click();
+  await options.getByRole('button', { name: /Temporary/ }).waitFor({ state: 'hidden' });
+  assert.equal(await manual.getByRole('button').isEnabled(), true);
+  assert.equal(await lookup.isEnabled(), true);
+  assert.equal(await cardName.inputValue(), '');
   const beforeLookup = await position();
   await lookup.click();
   await options.getByText('Lookup failed').waitFor();
@@ -106,11 +157,13 @@ try {
   await page.goto('https://example.test/');
   const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://example.test/*' }))[0].id);
   const popup = await context.newPage();
+  const beforePopup = await requestCounts();
   await popup.goto(url + 'popup.html?tabId=' + tabId);
   await popup.getByText('example.test', { exact: true }).first().waitFor();
   await checkBrand(popup);
   assert.equal(await popup.getByText('Query current IP location').isVisible(), false);
   await popup.screenshot({ path: shots + '/lg-popup.png', clip: { x: 0, y: 0, width: 380, height: 620 } });
+  assert.deepEqual(await requestCounts(), beforePopup, 'Opening Popup must stay offline');
   await popup.getByRole('button', { name: /Office/ }).click();
   await popup.getByText('Reload Page').waitFor();
   await options

@@ -130,7 +130,7 @@ export function IP({
           }}
           items={Object.entries(providers)}
         />
-        <Button disabled={busy} onClick={lookup}>
+        <Button disabled={busy || disabled} onClick={lookup}>
           {busy ? '…' : t('queryCurrentIP')}
         </Button>
       </div>

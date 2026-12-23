@@ -10,9 +10,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 export function Fixed({ st }: { st: Settings }) {
   const [query, filter] = useState('');
   const [name, setName] = useState('');
-  const [editing, edit] = useState('');
+  const [editingId, edit] = useState('');
   const [refreshing, setRefreshing] = useState('');
   const [notice, show] = useState('');
+  const editing = st.savedFixedPositions.find((card) => card.id === editingId);
+  // A deletion here or in another workspace also discards the rename draft.
+  if (editingId && !editing) {
+    edit('');
+    setName('');
+  }
   const cards = st.savedFixedPositions.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
   async function refresh(card: CardPoint) {
     const meta = card.ipProfile;
@@ -132,8 +138,7 @@ export function Fixed({ st }: { st: Settings }) {
             className="flex gap-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              const card = st.savedFixedPositions.find((c) => c.id === editing);
-              if (card && (await change('upsertFixedPositionBookmark', editing, name, card))) {
+              if (await change('upsertFixedPositionBookmark', editing.id, name, editing)) {
                 edit('');
                 setName('');
               }
@@ -212,6 +217,8 @@ export function Fixed({ st }: { st: Settings }) {
               const lat = form.latitude.valueAsNumber;
               const lng = form.longitude.valueAsNumber;
               if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) return;
+              // Reapplying the same coordinates must not replace a profile with a bare point.
+              if (lat === st.fixedPos.latitude && lng === st.fixedPos.longitude) return;
               pick({ latitude: lat, longitude: lng });
             }}
           >

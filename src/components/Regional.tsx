@@ -31,8 +31,16 @@ const locales = [
 const fields = ['timeZone', 'locale'] as const;
 
 export function RegionalEditor({ point, id, name }: { point: Point; id: string | null; name?: string }) {
+  const [stored, setStored] = useState(point.regional);
   const [values, setValues] = useState<Regional>(point.regional || {});
   const [saved, setSaved] = useState(false);
+
+  // Storage reads return new objects even for unrelated edits. Only sync changed fields.
+  if (fields.some((field) => stored?.[field] !== point.regional?.[field])) {
+    setStored(point.regional);
+    setValues(point.regional || {});
+    if (fields.some((field) => values[field] !== point.regional?.[field])) setSaved(false);
+  }
 
   function update(field: keyof Regional, value: string | null | undefined) {
     const next = { ...values, [field]: value };
