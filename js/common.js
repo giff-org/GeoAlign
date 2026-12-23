@@ -723,8 +723,11 @@ globalThis.LocationGuard = (function () {
           return;
         }
         if (!Array.isArray(st.savedFixedPositions)) st.savedFixedPositions = [];
-        if (!st.domainLevel || typeof st.domainLevel !== 'object') st.domainLevel = {};
-        if (!st.domainRules || typeof st.domainRules !== 'object') st.domainRules = {};
+        // WebKit can deserialize several empty dictionaries as the same object.
+        // Keep rule snapshots, legacy modes and the cache independent on first write.
+        st.domainLevel = { ...st.domainLevel };
+        st.domainRules = { ...st.domainRules };
+        st.cachedPos = { ...st.cachedPos };
         if (st.activeBookmarkId === undefined) st.activeBookmarkId = null;
         if (!st.language) st.language = 'auto';
         resolve(st);

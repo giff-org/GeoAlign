@@ -22,6 +22,8 @@
   "homepage": "https://github.com/giff-org/GeoAlign#readme",
   "scripts": {
     "build": "npm run typecheck && vite build && node scripts/package.mjs",
+    "build:safari": "npm run typecheck && vite build && node scripts/package.mjs --safari && node scripts/safari.mjs",
+    "test:safari": "node tests/safari.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test tests/*.cjs",
     "test:browser": "node tests/browser.mjs && node tests/regional.mjs && node tests/regional-startup.mjs && node tests/popup-select.mjs"

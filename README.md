@@ -47,7 +47,23 @@ IP 定位通常只能估算到城市或区域，分流代理下查询服务与�
 
 <!-- 上架后在此按浏览器列出本分支的商店详情页，替换上方提示。 -->
 
-### 本地构建与加载
+### macOS Safari 开发版
+
+使用 macOS 15.4 及以上和 Safari 18.4 及以上。已在 macOS 27.3 的系统 WebKit 中测试。Safari 与 Chrome 使用独立存储，如需迁移地点和规则，可在原浏览器导出 JSON，再在 Safari 控制台导入。
+
+- **本机签名应用**：打开 `releases/GeoAlign-1.1.2-macOS/GeoAlign.app`，点击「打开 Safari 扩展设置」，启用 GeoAlign，并允许它访问需要定位控制的网站。请保留应用。应用归档为 `releases/GeoAlign-1.1.2-macOS.zip`。Apple Development 签名适用于开发测试，未作 Developer ID 公证或 App Store 发布。
+- **临时加载**：在「Safari 浏览器 → 设置 → 高级」中显示网页开发者功能，进入「开发者 → 添加临时扩展」，选择 `releases/geoalign-1.1.2-safari.zip`。按 [Apple 的说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，临时扩展会在退出 Safari 或 24 小时后移除。避免与应用内嵌的扩展同时启用。
+
+在安装了完整 Xcode 的 Mac 上执行 `npm ci`，再运行以下命令。默认使用本地临时签名。如需使用已有 Apple Development 证书，构建前将 `GEOALIGN_SIGN_IDENTITY` 设为本机签名证书的 SHA-1 标识，将 `GEOALIGN_TEAM` 设为团队 ID。构建不会申请新证书或上传 Apple。
+
+```sh
+npm run build:safari
+npm run test:safari
+```
+
+Xcode 打包器可能提示 `world`、`match_about_blank` 和 `match_origin_as_fallback`。保留这些声明，以便支持它们的 WebKit 在网页主环境和隔离环境分别执行脚本。Safari 使用独立的网页与资源请求规则设置语言。主页面时区及语言从扩展存储异步应用，最早的脚本和 Worker 可能读到原始值。切换地点后建议刷新页面，通过工具栏「时区对照」核实。原生测试使用临时 WebKit 配置和本机 HTTP 服务，不修改 Safari 浏览记录或现有扩展授权。
+
+### Chromium 本地构建与加载
 
 已在 Chromium 中验证。使用 Node.js 22.12 或更高版本，在项目根目录执行以下命令。
 

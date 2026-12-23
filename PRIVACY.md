@@ -17,7 +17,7 @@ Browser or operating system location services may contact their own providers. W
 
 ## Time zone and website language
 
-Applying an IP result uses the provider’s time zone and estimates a language from the exit country code on your device. These values and any manual overrides are stored with the fixed location and included in configuration backups. You may choose browser defaults independently for both fields. No extra IP lookup is needed. A site can read the selected language and time zone through web APIs. Chrome applies local request rules to send the selected language in the Accept-Language header to matching HTTP and HTTPS destinations, including embedded resources. For matching documents, Chrome also appends local Server-Timing response entries with the selected zone and language and a flag for supported dedicated workers. These entries are visible to page scripts and do not send coordinates, an IP address or a rule list to a server. Opening the time zone comparison reads the page’s current time zone and UTC offset locally without querying an IP provider. Pausing or using real or fuzzy location disables these overrides for the corresponding destination.
+Applying an IP result uses the provider’s time zone and estimates a language from the exit country code on your device. These values and any manual overrides are stored with the fixed location and included in configuration backups. You may choose browser defaults independently for both fields. No extra IP lookup is needed. A site can read the selected language and time zone through web APIs. Chrome applies local request rules to send the selected language in the Accept-Language header to matching HTTP and HTTPS destinations, including embedded resources. On macOS, Safari applies regional settings locally after reading extension storage and uses local request rules for the selected website language. For matching documents, Chrome also appends local Server-Timing response entries with the selected zone and language and a flag for supported dedicated workers. These entries are visible to page scripts and do not send coordinates, an IP address or a rule list to a server. Opening the time zone comparison reads the page’s current time zone and UTC offset locally without querying an IP provider. Pausing or using real or fuzzy location disables these overrides for the corresponding destination.
 
 ## Storage and controls
 
@@ -65,7 +65,7 @@ GeoAlign 从页面加载开始就在受支持的网页及其内嵌框架中运�
 
 ### 时区与网页语言
 
-应用 IP 结果后，GeoAlign 使用服务商返回的时区，并在本机按出口国家码推断语言。这些值及手动设置会随固定地点保存在本地，包含在配置备份中。两项都可单独恢复浏览器默认值，无需额外查询 IP。网页可通过浏览器接口读取所选语言和时区。Chrome 按目标域名应用本地请求规则，将所选语言通过 Accept-Language 请求头发给匹配的 HTTP 和 HTTPS 目标，包括内嵌资源。对匹配的网页，Chrome 还会在本机通过 Server-Timing 响应字段附加所选时区、语言和专用 Worker 支持标记。页面脚本可以读取这些字段，字段不会把坐标、IP 地址或规则列表发给服务器。打开时区对照时，扩展在本地读取页面时区和 UTC 偏移，不会额外查询 IP。暂停时或对使用真实位置、模糊保护的目标不覆盖时区与语言。
+应用 IP 结果后，GeoAlign 使用服务商返回的时区，并在本机按出口国家码推断语言。这些值及手动设置会随固定地点保存在本地，包含在配置备份中。两项都可单独恢复浏览器默认值，无需额外查询 IP。网页可通过浏览器接口读取所选语言和时区。Chrome 按目标域名应用本地请求规则，将所选语言通过 Accept-Language 请求头发给匹配的 HTTP 和 HTTPS 目标，包括内嵌资源。macOS Safari 从本地扩展存储读取时区与语言，并使用本地请求规则设置网页语言。对匹配的网页，Chrome 还会在本机通过 Server-Timing 响应字段附加所选时区、语言和专用 Worker 支持标记。页面脚本可以读取这些字段，字段不会把坐标、IP 地址或规则列表发给服务器。打开时区对照时，扩展在本地读取页面时区和 UTC 偏移，不会额外查询 IP。暂停时或对使用真实位置、模糊保护的目标不覆盖时区与语言。
 
 ### 本地保存与删除
 
