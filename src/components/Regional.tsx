@@ -54,7 +54,7 @@ export function RegionalEditor({ point, id, name }: { point: Point; id: string |
           <Globe2 size={17} />
           {t('regionalTitle')}
         </h2>
-        <small>{name || t('customPinCard')}</small>
+        <small>{name || t('fixedLocation')}</small>
       </div>
       {fields.map((field) => {
         const title = t(field === 'timeZone' ? 'regionalTimeZone' : 'regionalLanguage');

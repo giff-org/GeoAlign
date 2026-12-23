@@ -11,14 +11,8 @@
   "options": {
     "message": "Options"
   },
-  "levels": {
-    "message": "Privacy Levels"
-  },
   "fixedLocation": {
     "message": "Fixed Location"
-  },
-  "savedLocations": {
-    "message": "Saved locations"
   },
   "language": {
     "message": "Language"
@@ -38,71 +32,17 @@
   "applyFixed": {
     "message": "Apply to fixed location"
   },
-  "applyAndDefault": {
-    "message": "Apply and make default fixed location"
-  },
-  "applyAndSave": {
-    "message": "Apply and save as saved location"
-  },
   "currentIPQuick": {
     "message": "Quick locate by current IP"
   },
   "privacyIP": {
     "message": "Clicking this sends your current exit IP to a third party. This is approximate IP location, not GPS."
   },
-  "ip": {
-    "message": "IP"
-  },
-  "location": {
-    "message": "Location"
-  },
   "coordinates": {
     "message": "Coordinates"
   },
-  "isp": {
-    "message": "ISP/organization"
-  },
-  "timezone": {
-    "message": "Timezone"
-  },
   "source": {
     "message": "Data source"
-  },
-  "fetchedAt": {
-    "message": "Queried at"
-  },
-  "currentMode": {
-    "message": "Current protection level"
-  },
-  "retry": {
-    "message": "Retry"
-  },
-  "useGeoJS": {
-    "message": "Use GeoJS"
-  },
-  "useIPinfo": {
-    "message": "Use IPinfo"
-  },
-  "openOptions": {
-    "message": "Open in Options"
-  },
-  "errorTimeout": {
-    "message": "Request timed out"
-  },
-  "errorNetwork": {
-    "message": "Network error"
-  },
-  "errorRate": {
-    "message": "The service rate limit was reached"
-  },
-  "errorHTTP": {
-    "message": "The service returned an error"
-  },
-  "errorInvalid": {
-    "message": "The service returned invalid data"
-  },
-  "errorCoordinates": {
-    "message": "The service returned invalid coordinates"
   },
   "faqGeneralTitle": {
     "message": "What is GeoAlign?"
@@ -113,12 +53,6 @@
   "faqGeneral2": {
     "message": "GeoAlign can return a saved location, add a random offset or share the browser’s original coordinates. Choose a default or set a rule for a website."
   },
-  "faqGeneral3": {
-    "message": "Try the demo page, an online geolocation demo, or a map service to see GeoAlign in action."
-  },
-  "onlineDemo": {
-    "message": "Online demo"
-  },
   "faqPrivacyTitle": {
     "message": "What kind of privacy does GeoAlign provide?"
   },
@@ -127,9 +61,6 @@
   },
   "faqPrivacy2": {
     "message": "Websites may still use background knowledge to guess your real location. Choose a higher privacy level or deny location access when needed."
-  },
-  "warning": {
-    "message": "Warning"
   },
   "faqLevelsTitle": {
     "message": "What are privacy levels?"
@@ -140,35 +71,14 @@
   "faqLevels2": {
     "message": "You can choose a level for all websites or for a specific website."
   },
-  "faqLevels3": {
-    "message": "Configure each level in the"
-  },
-  "faqLevels4": {
-    "message": "page by adjusting the protection area and accuracy."
-  },
   "faqFixedTitle": {
     "message": "What is a fixed location?"
   },
   "faqFixed1": {
     "message": "A fixed location always reports a predefined coordinate. It provides the strongest independence from your real location, at the cost of accuracy."
   },
-  "faqFixed2": {
-    "message": "Change it in the"
-  },
-  "faqFixed3": {
-    "message": "page and save frequently used places for later."
-  },
-  "faqFixed4": {
-    "message": "When fixed location disables geolocation, the browser does not perform a location lookup or show its permission dialog."
-  },
   "faqIpTitle": {
     "message": "Why can websites detect my location when I use GeoAlign?"
-  },
-  "faqIp1": {
-    "message": "Some websites estimate location from your"
-  },
-  "faqIp2": {
-    "message": ". IP location is usually approximate and limited to a city or postal area。"
   },
   "faqIp3": {
     "message": "GeoAlign protects browser geolocation, not your IP address. Use an anonymous communication system if you need to hide your IP."
@@ -182,41 +92,17 @@
   "faqInfo1": {
     "message": "Protection runs locally. The extension does not send your detected browser location to a GeoAlign server."
   },
-  "faqInfo2": {
-    "message": "Maps load tiles from OpenStreetMap and address searches use Photon (Komoot). Viewing a map can reveal its requested tile area to those providers."
-  },
-  "faqInfo3": {
-    "message": "The extension does not store your real location. A fake location may be cached briefly to avoid repeated samples around the real one."
-  },
   "faqTechnologyTitle": {
     "message": "What technology is behind GeoAlign?"
   },
   "faqTechnology1": {
     "message": "GeoAlign is based on research from École Polytechnique, CNRS and Inria and uses geo-indistinguishability."
   },
-  "faqTechnology2": {
-    "message": "The mechanism adds noise drawn from a two-dimensional Laplace distribution. Read the"
-  },
-  "faqTechnology3": {
-    "message": "for details."
-  },
-  "reportVersion": {
-    "message": "research paper"
-  },
-  "chooseSaved": {
-    "message": "Choose saved location"
-  },
-  "couldNotActivate": {
-    "message": "Could not activate the saved location."
-  },
   "locationUpdated": {
     "message": "Saved location updated."
   },
   "locationSaved": {
     "message": "Location saved."
-  },
-  "locationDeleted": {
-    "message": "Saved location deleted."
   },
   "savedNoLongerExists": {
     "message": "The selected saved location no longer exists."
@@ -229,9 +115,6 @@
   },
   "duplicateName": {
     "message": "A saved location with this name already exists."
-  },
-  "usingSaved": {
-    "message": "Using saved location: $1"
   },
   "deleteConfirm": {
     "message": "Delete the saved location \"$1\"?"
@@ -257,122 +140,20 @@
   "hours": {
     "message": "hours"
   },
-  "protectionArea": {
-    "message": "Protection area (red)"
-  },
   "accuracyArea": {
-    "message": "accuracy (blue)"
-  },
-  "hypothetical": {
-    "message": "around some (hypothetical) location."
-  },
-  "mapChange": {
-    "message": "Click on the map or drag the marker to change the location."
-  },
-  "showCurrent": {
-    "message": "to show your current location."
-  },
-  "fixedMapInfo": {
-    "message": "This is the location reported when the privacy level is set to \"Use fixed location\"."
-  },
-  "fixedMapChange": {
-    "message": "Click on the map or drag the marker to set a new fixed location."
-  },
-  "defaultLocationName": {
-    "message": "IP location"
-  },
-  "demoError": {
-    "message": "The following error occurred while retrieving your location:\\n\\n$1"
-  },
-  "demoInstalled": {
-    "message": "GeoAlign was successfully installed."
-  },
-  "demoIllustrates": {
-    "message": "This demo illustrates its use."
-  },
-  "demoAsk": {
-    "message": "The demo asks the browser for your location when you press the button."
-  },
-  "pressIt": {
-    "message": "Press it!"
-  },
-  "demoPermission": {
-    "message": "To continue, allow access to your location."
-  },
-  "demoFixed": {
-    "message": "GeoAlign replaced it with your configured fixed location."
-  },
-  "demoReal": {
-    "message": "GeoAlign did not modify it."
-  },
-  "demoNoise": {
-    "message": "GeoAlign added noise to it so that it is not very accurate."
-  },
-  "demoDisclosed": {
-    "message": "This is the location disclosed by your browser."
-  },
-  "demoTryMore": {
-    "message": "Click the icon to try more options."
-  },
-  "showRequest": {
-    "message": "shows that a location request has been made."
-  },
-  "activeExtension": {
-    "message": "appears, showing that GeoAlign is active."
+    "message": "90% error radius"
   },
   "search": {
     "message": "Search"
   },
-  "reset": {
-    "message": "Reset"
-  },
   "noResults": {
     "message": "No results were found."
-  },
-  "geocoder403": {
-    "message": "A valid API key is needed for this search feature."
-  },
-  "geocoder404": {
-    "message": "The search service cannot be found."
-  },
-  "geocoder408": {
-    "message": "The search service took too long to respond. Try again in a second."
-  },
-  "geocoder429": {
-    "message": "There were too many requests. Try again in a second."
-  },
-  "geocoder500": {
-    "message": "The search service is not working right now. Please try again later."
-  },
-  "geocoder502": {
-    "message": "Connection lost. Please try again later."
-  },
-  "geocoderDefault": {
-    "message": "The search service is having problems."
-  },
-  "locateTitle": {
-    "message": "Show me where I am"
-  },
-  "locateOutside": {
-    "message": "You seem located outside the boundaries of the map"
-  },
-  "demo": {
-    "message": "Demo"
   },
   "faq": {
     "message": "FAQ"
   },
   "copy": {
     "message": "Copy coordinates"
-  },
-  "useFixed": {
-    "message": "Use fixed location"
-  },
-  "defaultLevel": {
-    "message": "Default level"
-  },
-  "real": {
-    "message": "Use real location"
   },
   "high": {
     "message": "High"
@@ -392,9 +173,6 @@
   "close": {
     "message": "Close"
   },
-  "pauseLocation": {
-    "message": "Pause GeoAlign"
-  },
   "resumeLocation": {
     "message": "Resume GeoAlign"
   },
@@ -407,14 +185,8 @@
   "queryFailed": {
     "message": "Lookup failed"
   },
-  "deleteCache": {
-    "message": "Delete fake location cache"
-  },
   "restoreDefaults": {
     "message": "Restore default options"
-  },
-  "reportIssue": {
-    "message": "Report an issue"
   },
   "accuracyHelp": {
     "message": "adapts the reported accuracy to the amount of added noise"
@@ -422,38 +194,11 @@
   "protectionLabel": {
     "message": "Protection:"
   },
-  "accuracyLabel": {
-    "message": "Accuracy:"
-  },
   "cacheLabel": {
     "message": "Cache location for:"
   },
-  "permissionWarning": {
-    "message": "this also disables the permission dialog"
-  },
-  "fixedLocationLabel": {
-    "message": "Fixed location:"
-  },
-  "update": {
-    "message": "Update"
-  },
-  "selectSaved": {
-    "message": "Select a saved location..."
-  },
-  "saveNew": {
-    "message": "Save as saved location"
-  },
-  "exampleHome": {
-    "message": "For example: Home"
-  },
-  "setLevelFor": {
-    "message": "Set level for"
-  },
   "name": {
     "message": "Name"
-  },
-  "hideIcon": {
-    "message": "Hide icon"
   },
   "pause": {
     "message": "Pause"
@@ -461,20 +206,8 @@
   "delete": {
     "message": "Delete"
   },
-  "savedLocation": {
-    "message": "Saved location"
-  },
   "updateAccuracy": {
     "message": "Update accuracy"
-  },
-  "siteModeUnavailable": {
-    "message": "This tab cannot use site-specific fixed mode. The fixed location was saved."
-  },
-  "fixedLocationNoAPI": {
-    "message": "Fixed location disables geolocation"
-  },
-  "applyAndFixSite": {
-    "message": "Apply & fix this site"
   },
   "invalidDomain": {
     "message": "Enter a valid website domain (for example: example.com)."
@@ -521,17 +254,11 @@
   "statusGlobalBadge": {
     "message": "Following Global"
   },
-  "effectiveOutputForSite": {
-    "message": "What $1 currently receives"
-  },
-  "effectiveOutputGlobal": {
-    "message": "Default output for websites without custom rules"
-  },
   "modeFixedTitle": {
     "message": "Fixed Location"
   },
   "modeFixedDesc": {
-    "message": "Use a saved place, a map pin or your exit IP location."
+    "message": "Use a saved card, coordinates or your exit IP location."
   },
   "modeNoiseTitle": {
     "message": "Fuzzy Protection"
@@ -545,23 +272,11 @@
   "modeRealDesc": {
     "message": "Share your actual location when permission is granted."
   },
-  "modeActivePill": {
-    "message": "Active"
-  },
-  "modeActivatePill": {
-    "message": "Click to activate"
-  },
   "locationCardsTitle": {
     "message": "Location Cards"
   },
-  "locationCardsDesc": {
-    "message": "Click any card to immediately switch and activate fixed location."
-  },
-  "customPinCard": {
-    "message": "Custom Map Pin"
-  },
   "noSavedCardsYet": {
-    "message": "No saved location cards yet. Pick a spot on the map or query your exit IP to create one."
+    "message": "Enter coordinates or apply an IP result to save your first card."
   },
   "newCardPlaceholder": {
     "message": "Card name (e.g. Tokyo Node, Home)"
@@ -569,26 +284,11 @@
   "saveAsCard": {
     "message": "Save as Card"
   },
-  "updateCard": {
-    "message": "Update Card"
-  },
-  "useThisCard": {
-    "message": "Active"
-  },
-  "noiseLowTitle": {
-    "message": "Low Offset"
-  },
   "noiseLowScene": {
     "message": "Neighborhood scale — good for local delivery or ride hailing"
   },
-  "noiseMediumTitle": {
-    "message": "Medium Offset"
-  },
   "noiseMediumScene": {
     "message": "District scale — hides exact building while keeping city relevance"
-  },
-  "noiseHighTitle": {
-    "message": "High Offset"
   },
   "noiseHighScene": {
     "message": "City-wide scale — good for weather, news, and general browsing"
@@ -599,41 +299,17 @@
   "selfTestTitle": {
     "message": "Live Geolocation Self-Test"
   },
-  "selfTestDesc": {
-    "message": "Verify the exact coordinates websites receive through the extension pipeline."
-  },
   "runSelfTest": {
     "message": "Test Current Output"
   },
   "selfTestRunning": {
     "message": "Requesting geolocation..."
   },
-  "selfTestSuccessFixed": {
-    "message": "Returned fixed coordinates ($1) without querying real GPS."
-  },
-  "selfTestSuccessProtected": {
-    "message": "Intercepted and returned protected coordinates ($1), accuracy ±$2 m."
-  },
-  "selfTestSuccessReal": {
-    "message": "Returned unmodified real coordinates ($1), accuracy ±$2 m."
-  },
-  "reloadTabPrompt": {
-    "message": "Updated. Reload tab so the page reads the new location."
-  },
   "reloadTabBtn": {
     "message": "Reload Page"
   },
-  "reloadedToast": {
-    "message": "Page reloaded"
-  },
-  "followGlobal": {
-    "message": "Follow Global Default"
-  },
   "whitelistSiteAction": {
     "message": "Whitelist (Allow Real Location)"
-  },
-  "bindLocationCard": {
-    "message": "Bind Location Card"
   },
   "siteRulesTitle": {
     "message": "Per-Website Rules & Trusted Whitelist"
@@ -662,9 +338,6 @@
   "colAssignedProfile": {
     "message": "Assigned Strategy"
   },
-  "colEffectiveDetail": {
-    "message": "Effective Output"
-  },
   "colActions": {
     "message": "Actions"
   },
@@ -673,12 +346,6 @@
   },
   "ruleCardPrefix": {
     "message": "Card: $1"
-  },
-  "ruleCustomCoordPrefix": {
-    "message": "Custom Fixed ($1)"
-  },
-  "ruleNoisePrefix": {
-    "message": "Fuzzy: $1 (±$2 m)"
   },
   "backupTitle": {
     "message": "Configuration Backup & Migration"
@@ -692,29 +359,11 @@
   "importJson": {
     "message": "Import Config JSON"
   },
-  "importSuccess": {
-    "message": "Imported $1 location cards and $2 website rules."
-  },
-  "exportSuccess": {
-    "message": "Configuration exported."
-  },
   "openWorkspace": {
     "message": "Open Workspace"
   },
-  "manageSiteRules": {
-    "message": "Site Rules ($1)"
-  },
-  "quickSwitchLabel": {
-    "message": "Switch Profile"
-  },
   "noPermissionPromptHint": {
     "message": "Skips browser location permission prompt and never queries OS GPS in Fixed mode."
-  },
-  "mapPickHint": {
-    "message": "Click, drag or search to change the global pin immediately. Address searches use Photon (Komoot)."
-  },
-  "searchPlaceOrCoord": {
-    "message": "Search city, address, or lat, lng..."
   },
   "realModeBannerWarn": {
     "message": "Global protection is set to Real Location. If you only want specific sites to read your real coordinates, keep Global protected and add those domains to the Whitelist."
@@ -727,12 +376,6 @@
   },
   "copied": {
     "message": "Coordinates copied"
-  },
-  "radiusPreview": {
-    "message": "Protection radius"
-  },
-  "previewOnly": {
-    "message": "Example centered on the fixed pin"
   },
   "wildcardHelp": {
     "message": "*.example.com matches subdomains only. Exact rules take priority."
@@ -750,7 +393,7 @@
     "message": "Replace your saved locations, rules and settings from this file?"
   },
   "testHint": {
-    "message": "Test the global profile without website rules. The preview loads OpenStreetMap tiles around the result."
+    "message": "Test the global profile without website rules."
   },
   "faqProfileTitle": {
     "message": "Does switching location profiles trigger an IP lookup?"
@@ -883,5 +526,14 @@
   },
   "zoneSource": {
     "message": "Uses the saved lookup. Other providers or routes may report a different zone."
+  },
+  "manualCoordinates": {
+    "message": "Enter coordinates manually"
+  },
+  "latitude": {
+    "message": "Latitude"
+  },
+  "longitude": {
+    "message": "Longitude"
   }
 }

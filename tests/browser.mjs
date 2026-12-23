@@ -29,9 +29,22 @@ try {
   }
   const options = await context.newPage();
   context.setDefaultTimeout(5000);
-  await context.route('https://*.tile.openstreetmap.org/**', (r) => r.abort());
+  const external = [];
+  context.on('request', (request) => {
+    if (/^https?:/.test(request.url())) external.push(request.url());
+  });
+  // Fail the first explicit lookup locally and catch any automatic background fetch.
+  await worker.evaluate(() => {
+    const original = fetch;
+    globalThis.requests = [];
+    globalThis.fetch = (url, options) => {
+      if (!/^https?:/.test(String(url))) return original(url, options);
+      globalThis.requests.push(String(url));
+      return Promise.resolve(new Response(null, { status: 503 }));
+    };
+  });
   await options.goto(url + 'options.html');
-  await options.locator('.leaflet-container').waitFor();
+  await options.getByText('90% error radius').waitFor();
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'GeoAlign');
   assert.equal(await options.title(), 'GeoAlign Workspace');
   await checkBrand(options);
@@ -41,37 +54,37 @@ try {
     .getByRole('button', { name: /Fixed Location/ })
     .first()
     .click();
-  await context.route('https://photon.komoot.io/api/**', (r) =>
-    r.fulfill({
-      json: {
-        features: [
-          { properties: { name: 'Paris', country: 'France' }, geometry: { coordinates: [2.34839, 48.85349] } },
-        ],
-      },
-    }),
-  );
-  await options.locator('input[name=query]').fill('Paris, France');
-  await options.locator('input[name=query]').press('Enter');
-  await options.getByText('48.85349, 2.34839', { exact: true }).first().waitFor();
-  await options.locator('input[name=query]').fill('31.2, 121.4');
-  await options.locator('input[name=query]').press('Enter');
+  const lookup = options.getByRole('button', { name: 'Query current IP location' });
+  await lookup.waitFor();
+  await context.setOffline(true);
+  await options.getByText('Enter coordinates manually').click();
+  const manual = options.locator('form:has(input[name=latitude])');
+  const position = () => worker.evaluate(async () => (await chrome.storage.local.get('global')).global.fixedPos);
+  const initial = await position();
+  for (const [lat, lng] of [['', '1'], ['1', ''], ['91', '0'], ['-91', '0'], ['0', '181'], ['0', '-181']]) {
+    await manual.getByLabel('Latitude').fill(lat);
+    await manual.getByLabel('Longitude').fill(lng);
+    await manual.getByRole('button').click();
+    assert.equal(await manual.evaluate((form) => form.checkValidity()), false);
+    assert.deepEqual(await position(), initial);
+  }
+  for (const [lat, lng] of [[-90, 180], [90, -180]]) {
+    await manual.getByLabel('Latitude').fill(String(lat));
+    await manual.getByLabel('Longitude').fill(String(lng));
+    await manual.getByRole('button').click();
+    await options.getByText(lat.toFixed(5) + ', ' + lng.toFixed(5), { exact: true }).first().waitFor();
+  }
+  await manual.getByLabel('Latitude').fill('31.2');
+  await manual.getByLabel('Longitude').fill('121.4');
+  await manual.getByRole('button').click();
   await options.getByText('31.20000, 121.40000', { exact: true }).first().waitFor();
-  const pin = await options.locator('.location-pin').boundingBox();
-  const map = await options.locator('.leaflet-container').boundingBox();
-  assert.ok(
-    Math.abs(pin.x + pin.width / 2 - map.x - map.width / 2) < 2 &&
-      Math.abs(pin.y + pin.height - map.y - map.height / 2) < 5,
-    'pin must track the selected coordinates',
-  );
-  await options.mouse.move(pin.x + 12, pin.y + 12);
-  await options.mouse.down();
-  await options.mouse.move(pin.x + 70, pin.y + 12, { steps: 6 });
-  await options.mouse.up();
-  await options.waitForFunction(
-    async () => (await chrome.storage.local.get('global')).global.fixedPos.longitude > 121.4,
-  );
-  await options.locator('input[name=query]').press('Enter');
-  await options.getByText('31.20000, 121.40000', { exact: true }).first().waitFor();
+  await context.setOffline(false);
+  assert.deepEqual(await worker.evaluate(() => globalThis.requests), []);
+  const beforeLookup = await position();
+  await lookup.click();
+  await options.getByText('Lookup failed').waitFor();
+  assert.deepEqual(await worker.evaluate(() => globalThis.requests), ['https://ipwho.is/']);
+  assert.deepEqual(await position(), beforeLookup);
   await options.getByPlaceholder(/Card name/).fill('Office');
   await options.getByText('Save as Card', { exact: true }).click();
   await options.getByRole('button', { name: /Office/ }).waitFor();
@@ -81,9 +94,11 @@ try {
   await options.getByText('Test Current Output').click();
   await options
     .getByRole('dialog')
-    .getByText(/31.20000/)
+    .getByText(/31\.20000, 121\.40000 · ±\d+ m/)
     .waitFor();
   await options.keyboard.press('Escape');
+  assert.deepEqual(external, []);
+  assert.deepEqual(await worker.evaluate(() => globalThis.requests), ['https://ipwho.is/']);
   const page = await context.newPage();
   await context.route('https://example.test/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: '<title>Test</title>' }),
@@ -94,6 +109,7 @@ try {
   await popup.goto(url + 'popup.html?tabId=' + tabId);
   await popup.getByText('example.test', { exact: true }).first().waitFor();
   await checkBrand(popup);
+  assert.equal(await popup.getByText('Query current IP location').isVisible(), false);
   await popup.screenshot({ path: shots + '/lg-popup.png', clip: { x: 0, y: 0, width: 380, height: 620 } });
   await popup.getByRole('button', { name: /Office/ }).click();
   await popup.getByText('Reload Page').waitFor();
@@ -338,6 +354,7 @@ try {
     .getByText(/全局默认/)
     .first()
     .waitFor();
+  assert.deepEqual(external.filter((url) => /openstreetmap|photon|mapbox/i.test(url)), []);
   assert.deepEqual(errors, []);
   console.log('Chromium extension smoke ok');
 } finally {

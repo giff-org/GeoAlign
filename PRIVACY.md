@@ -11,7 +11,7 @@ GeoAlign runs on supported pages and frames from the start of page loading. It u
 - **Fixed location.** The website receives the chosen coordinates. By default GeoAlign skips the device location request and the normal permission prompt. With that option turned off, the browser must first obtain your location, but the site still receives the fixed point.
 - **Fuzzy protection.** GeoAlign obtains a browser location subject to permission, applies a random offset locally and returns the adjusted position. Sites using the same level can receive the same cached position. The browser may still obtain a fresh device location during the cache period.
 - **Real location or global pause.** The requesting site can receive the original browser location if permission is granted. Only enable this for sites you trust.
-- **Self-test.** Starting a test uses your global policy. When a result is available, the preview requests map tiles around it. With real location enabled, this may reveal the area around your actual position to the tile service.
+- **Self-test.** The test applies the global policy without site rules and displays coordinates and accuracy locally.
 
 Browser or operating system location services may contact their own providers. Websites that receive a location handle it under their own policies.
 
@@ -35,8 +35,7 @@ JSON backups are created only when you export them. Files can include coordinate
 External services see the network address used to reach them. Each service operates under its own privacy practices.
 
 - **IP lookup.** Clicking the lookup button or confirming a profile refresh contacts the selected provider, [ipwho.is](https://ipwho.is/), [GeoJS](https://www.geojs.io/) or [IPinfo](https://ipinfo.io/), over HTTPS. It estimates the area of the connection’s public IP. A language preference may be sent. Choosing an existing card or changing networks does not initiate a lookup.
-- **Maps.** Displaying, zooming or moving a map can load tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright) or [OpenStreetMap Germany](https://www.openstreetmap.de/). Tile coordinates and zoom level identify the viewed area.
-- **Search.** Submitting a place or address sends the search text to [Photon by Komoot](https://photon.komoot.io/). Recognized numeric coordinate pairs are parsed locally. Displaying the result still loads map tiles.
+- **Coordinate entry.** Manual coordinates are processed locally. GeoAlign does not request map tiles or use third-party address geocoding. Websites may make their own network requests.
 
 GeoAlign uses data only to provide the location controls described above. It does not sell user data, use it for advertising or credit decisions, or transfer it for unrelated purposes. GeoAlign’s use of information received from Google APIs, including Chrome APIs, follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use), including its Limited Use requirements.
 
@@ -59,7 +58,7 @@ GeoAlign 从页面加载开始就在受支持的网页及其内嵌框架中运�
 - **固定位置**会向网站返回你选定的坐标。默认跳过设备定位和常规授权弹窗。如果关闭免授权选项，浏览器需要先取得位置，网站仍只会收到固定坐标。
 - **模糊保护**会在获得定位授权后，在本地对浏览器提供的位置加入随机偏移。相同档位的网站可能收到同一份缓存结果。缓存有效期间，浏览器仍可能请求设备定位。
 - **真实位置或全局暂停**会在浏览器授权后把原始位置提供给请求网站。请仅对信任的网站放行。
-- **定位自测**使用全局策略。获得结果后，预览地图会加载附近的瓦片。启用真实位置时，地图服务可能由此推断你所在的区域。
+- **定位自测**按全局策略执行，不套用网站规则，在本地显示经纬度与精度。
 
 浏览器及操作系统的定位功能可能联系其自身的服务商。网站收到位置后，按该网站的隐私政策处理。
 
@@ -80,8 +79,7 @@ GeoAlign 从页面加载开始就在受支持的网页及其内嵌框架中运�
 以下服务商可以看到访问其服务时使用的出口 IP，并按各自的隐私政策处理请求。
 
 - **IP 查询**只在点击查询或确认刷新卡片时通过 HTTPS 联系选定的 ipwho.is、GeoJS 或 IPinfo。服务商通过公网 IP 估算出口地区，部分请求会携带语言偏好。切换网络或使用已有卡片不会触发查询。
-- **地图**在显示、缩放或移动时可能从 OpenStreetMap 或 OpenStreetMap Germany 请求瓦片。瓦片编号和缩放级别可反映查看的区域。
-- **地址搜索**会将主动提交的地名或地址发送给 Komoot 的 Photon 服务。可识别的经纬度数字对在本地解析，显示结果时仍会请求地图瓦片。
+- **经纬度输入**在本地处理。扩展不请求地图瓦片，也不调用第三方地址地理编码服务。网站本身仍可能发起网络请求。
 
 GeoAlign 仅为上述定位功能处理数据，不出售用户数据，不将其用于广告、信用评估或贷款决策，也不为无关用途转移数据。GeoAlign 对 Google API（含 Chrome API）所得信息的使用遵循 [Chrome 应用商店用户数据政策](https://developer.chrome.com/docs/webstore/program-policies/limited-use)及其有限使用要求。
 

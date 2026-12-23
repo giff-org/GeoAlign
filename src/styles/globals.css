@@ -70,19 +70,6 @@
   background: hsl(240 5% 72%);
 }
 
-/* Ensure Leaflet map controls stay clean inside light shadcn cards */
-.leaflet-container {
-  font-family: inherit;
-  background: #f1f5f9;
-  z-index: 1;
-}
-.leaflet-control-attribution {
-  font-size: 10px !important;
-  color: #52525b !important;
-  background: rgba(255, 255, 255, 0.86) !important;
-  backdrop-filter: blur(4px);
-}
-
 @layer base {
   body {
     @apply text-sm text-zinc-900;
@@ -119,25 +106,4 @@
   .row {
     @apply flex items-center justify-between gap-3;
   }
-}
-/* Leaflet translates the outer marker. Only rotate its child. */
-.location-pin span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: #047857;
-  border: 3px solid white;
-  border-radius: 50% 50% 50% 0;
-  rotate: -45deg;
-  transform-origin: center;
-  box-shadow: 0 2px 6px #0004;
-}
-.location-pin span::after {
-  content: '';
-  display: block;
-  margin: 5px;
-  border-radius: 50%;
-  background: white;
-  width: 8px;
-  height: 8px;
 }

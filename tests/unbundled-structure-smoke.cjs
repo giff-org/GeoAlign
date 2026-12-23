@@ -43,6 +43,9 @@ for (const htmlFile of ['demo.html', 'faq.html', 'options.html', 'popup.html']) 
 
 const { unzipSync } = require('fflate');
 const archive = unzipSync(fs.readFileSync('releases/geoalign-' + manifest.version + '.zip'));
+for (const [file, bytes] of Object.entries(archive)) {
+  assert.doesNotMatch(file + "\n" + Buffer.from(bytes).toString(), /leaflet|openstreetmap|photon|mapbox/i, file);
+}
 // The store and installation icon must match, including in the final ZIP.
 const storeIcon = fs.readFileSync('store/assets/geoalign-icon-128.png');
 assert.ok(storeIcon.equals(archive[manifest.icons['128']]), 'store and package icons differ');

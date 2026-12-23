@@ -14,7 +14,6 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { MapView } from '@/components/Map';
 import { Fixed } from '@/components/Fixed';
 import { Noise } from '@/components/Noise';
 import { Rules } from '@/components/Rules';
@@ -64,12 +63,9 @@ function SelfTest({ st }: { st: Settings }) {
         </DialogHeader>
         <TimeZoneCheck st={st} />
         {result && (
-          <>
-            <b className="tabular-nums">
-              {coords(result)} · ±{Math.round(result.accuracy)} m
-            </b>
-            <MapView point={result} />
-          </>
+          <b className="tabular-nums">
+            {coords(result)} · ±{Math.round(result.accuracy)} m
+          </b>
         )}
         {error && <p role="alert">{error}</p>}
         <Button onClick={run} disabled={busy}>

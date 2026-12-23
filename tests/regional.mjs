@@ -22,7 +22,6 @@ try {
   const url = 'http://' + host + '/';
   const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
   const options = await context.newPage();
-  await context.route('https://*.tile.openstreetmap.org/**', (r) => r.abort());
   await options.goto(worker.url().split('/js/')[0] + '/options.html');
   const send = (method, ...args) =>
     options.evaluate(([method, args]) => chrome.runtime.sendMessage({ method, args }), [method, args]);
@@ -133,7 +132,16 @@ try {
     delete position.ipProfile.locale;
     delete position.ipProfile.countryCode;
   }
+  // A v1 rule may reference a card or retain an independent coordinate snapshot.
+  legacy.config.domainRules = {
+    'legacy.example': { mode: 'fixed', bookmarkId: bookmark.id, fixedPos: legacy.config.fixedPos },
+    'snapshot.example': { mode: 'fixed', fixedPos: { latitude: 1, longitude: 2 } },
+  };
   assert.equal((await send('importConfig', legacy)).ok, true);
+  const restored = await send('exportConfig');
+  assert.equal(restored.schema, 'location-guard-v3-config');
+  assert.equal(restored.version, 1);
+  assert.deepEqual(restored.config, legacy.config);
   await check('en-US', 'UTC', original);
   await send('setRegional', bookmark.id, { timeZone: 'Asia/Shanghai', locale: 'zh-CN' });
   await check('zh-CN', 'Asia/Shanghai', 'zh-CN');

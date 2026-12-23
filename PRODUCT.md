@@ -18,7 +18,7 @@ After a proxy or VPN change, users can look up the approximate location of the p
 
 ## Positioning
 
-The toolbar offers quick per-site and global switching. The workspace combines location cards, a Leaflet map, site rules, backups and a global self-test. The extension controls the browser Geolocation API (`getCurrentPosition` and `watchPosition`). It does not change the network route or hide the public IP.
+The toolbar offers quick per-site and global switching. The workspace combines location cards, offline coordinate entry, site rules, backups and a global self-test. The extension controls the browser Geolocation API (`getCurrentPosition` and `watchPosition`). It does not change the network route or hide the public IP.
 
 ## Operating Context
 
@@ -35,12 +35,12 @@ The toolbar offers quick per-site and global switching. The workspace combines l
 ## Capabilities and Constraints
 
 - **Manifest V3 extension architecture:** Service worker background (`js/background.js`, `js/background/main.js`), MAIN-world geolocation hook (`js/content/main-world.js`), and ISOLATED-world RPC bridge (`js/content/content.js`). No remote code execution; all scripts and UI assets must ship inside the extension package.
-- **Unified surfaces:** Two primary user-facing surfaces—Toolbar Popup (`popup.html`) and Unified Workspace (`options.html`), consolidating active mode control, saved location cards, interactive Leaflet map selection, live geolocation self-test (formerly `demo.html`), per-domain rules/whitelist management, settings, and concise documentation (formerly `faq.html`). Legacy `demo.html` and `faq.html` entry points redirect cleanly into the workspace.
+- **Unified surfaces:** Two primary user-facing surfaces—Toolbar Popup (`popup.html`) and Unified Workspace (`options.html`), consolidating active mode control, saved location cards, manual coordinate entry, live geolocation self-test (formerly `demo.html`), per-domain rules/whitelist management, settings, and concise documentation (formerly `faq.html`). Legacy `demo.html` and `faq.html` entry points redirect cleanly into the workspace.
 - **Per-site profile granularity:** Websites default to the global configuration unless overridden in per-domain rules, which can bind a domain to a real-location whitelist, a specific saved fixed-location card, or a specific noise level (`low`, `medium`, `high`).
 - **Storage & backward compatibility:** Must preserve and smoothly migrate existing `chrome.storage.local` data (`global` key: `defaultLevel`, `domainLevel`, `fixedPos`, `savedFixedPositions`, `levels`, `fixedPosNoAPI`, `updateAccuracy`, `paused`, `language`, `lastIpLookup`) and support JSON configuration import/export.
 - **Localization:** Full bilingual support for English (`en`) and Simplified Chinese (`zh_CN`) with `auto` browser-language detection and offline dictionary fallback.
-- **Privacy & zero telemetry:** No telemetry or background tracking. Third-party network calls occur only when viewing map tiles (OpenStreetMap), searching addresses with Photon (Komoot), or explicitly requesting an IP lookup or profile refresh.
-- **Modern UI stack:** Remove legacy jQuery, jQuery Migrate, jQuery Mobile, sGlide, and Intro.js completely in favor of a modern component architecture (`shadcn/ui` aesthetic and primitives) while keeping Leaflet for interactive map picking and radius visualization.
+- **Privacy & zero telemetry:** No telemetry or background tracking. Only an explicit exit IP lookup or confirmed IP card refresh contacts the selected provider (ipwho.is, GeoJS or IPinfo) over HTTPS. The extension requests no map tiles or third-party address geocoding.
+- **Modern UI stack:** Remove legacy jQuery, jQuery Migrate, jQuery Mobile, sGlide, and Intro.js completely in favor of a modern component architecture (`shadcn/ui` aesthetic and primitives) with numeric coordinates, protection radii and 90% error radii.
 
 ## Brand Commitments
 
@@ -60,4 +60,4 @@ The toolbar offers quick per-site and global switching. The workspace combines l
 1. **Selecting is activating:** Clicking a mode, noise level, or saved location card immediately activates it—never separate parameter editing from mode activation across disconnected pages.
 2. **Unambiguous live truth:** Always display the exact effective output (active location card/coordinates, noise radius, or unprotected real location) and whether it comes from the global setting or a per-site rule, paired with one-click self-testing and tab refresh prompts.
 3. **First-class per-site rules and whitelists:** Make it effortless to keep trusted personal sites on a real-location whitelist or bind distinct websites to different saved location cards, with a central table to inspect and manage every site rule.
-4. **Local-first privacy transparency:** Never make silent external requests; clearly label when map tiles, geocoding, or explicit IP lookups contact third-party services.
+4. **Local-first privacy transparency:** Never make silent external requests; clearly label which provider receives an explicit IP lookup or confirmed refresh.

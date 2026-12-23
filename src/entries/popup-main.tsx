@@ -107,7 +107,7 @@ function Popup({ tab }: { tab: Tab }) {
           onClick={() => apply({ mode: 'fixed', fixedPos: st.fixedPos })}
         >
           <MapPin className="inline mr-2 size-4" />
-          {t('customPinCard')} <small>{coords(st.fixedPos)}</small>
+          {t('fixedLocation')} <small>{coords(st.fixedPos)}</small>
         </button>
         {st.savedFixedPositions.map((c) => (
           <button
