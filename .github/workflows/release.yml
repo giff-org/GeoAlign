@@ -1,0 +1,82 @@
+name: GeoAlign packages
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check package versions and release tag
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { version } = require('./manifest.json');
+          const lock = require('./package-lock.json');
+          assert.match(version, /^\d+\.\d+\.\d+$/);
+          for (const pkg of [require('./package.json'), lock, lock.packages['']]) {
+            assert.equal(pkg.version, version);
+          }
+          if (process.env.GITHUB_REF_TYPE === 'tag') {
+            assert.equal(process.env.GITHUB_REF_NAME, 'v' + version);
+          }
+          NODE
+      - run: npm ci
+      - name: Build and test Chromium extension
+        run: |
+          npm test
+          npx playwright install chromium
+          npm run test:browser
+      - name: Build and test Safari extension and macOS development app
+        run: |
+          npm run build:safari
+          npm run test:safari
+      - name: Verify packages and generate checksums
+        working-directory: releases
+        run: |
+          version=$(node -p "require('../manifest.json').version")
+          files=("geoalign-$version.zip" "geoalign-$version-safari.zip" "GeoAlign-$version-macOS.zip")
+          for file in "${files[@]}"; do unzip -tq "$file"; done
+          shasum -a 256 "${files[@]}" > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geoalign-packages
+          path: |
+            releases/*.zip
+            releases/SHA256SUMS
+          if-no-files-found: error
+
+  # Only a pushed version tag may publish. Manual and master builds stay in Actions.
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: geoalign-packages
+      - name: Publish verified release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.zip SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "GeoAlign $GITHUB_REF_NAME" \
+            --notes "Chromium: geoalign-*.zip. Safari temporary extension: *-safari.zip. The macOS app is an ad hoc signed development build, not notarized."

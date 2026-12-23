@@ -47,6 +47,19 @@ IP 定位通常只能估算到城市或区域，分流代理下查询服务与�
 
 <!-- 上架后在此按浏览器列出本分支的商店详情页，替换上方提示。 -->
 
+### GitHub 自动打包
+
+每次推送到 `master` 或在 [Actions](https://github.com/giff-org/GeoAlign/actions/workflows/release.yml) 中手动运行 **GeoAlign packages**，测试通过后即可下载 `geoalign-packages` 构建产物。包含 Chromium 扩展 ZIP、Safari 临时扩展 ZIP、macOS 开发版应用 ZIP 和 `SHA256SUMS`。云端 macOS 应用使用临时签名，未公证，不包含个人开发证书。
+
+准备公开发布时，在已验证的主分支提交上创建并推送对应标签。例如，版本为 `1.1.2` 时运行以下命令。
+
+```sh
+git tag -a v1.1.2 -m "GeoAlign 1.1.2"
+git push origin refs/tags/v1.1.2
+```
+
+只有推送版本标签才会自动创建 [GitHub Release](https://github.com/giff-org/GeoAlign/releases)。标签必须与 manifest、package.json 和锁文件的版本一致。发布前会重新构建、运行测试并核对校验和。此流程不提交浏览器商店审核。
+
 ### macOS Safari 开发版
 
 使用 macOS 15.4 及以上和 Safari 18.4 及以上。已在 macOS 27.3 的系统 WebKit 中测试。Safari 与 Chrome 使用独立存储，如需迁移地点和规则，可在原浏览器导出 JSON，再在 Safari 控制台导入。
