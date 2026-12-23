@@ -11,7 +11,7 @@
 | Description | 默认英语粘贴 [英文介绍](listing.en.txt)，切换至简体中文后粘贴[中文介绍](listing.zh-CN.txt) |
 | Category | 建议沿用 Developer Tools，重点展示网站定位测试和单站控制 |
 | Store icon | [128 × 128 透明 PNG](assets/geoalign-icon-128.png)，与扩展安装图标一致 |
-| Global screenshots | [1280 × 800 英文工作台](assets/geoalign-workspace-1280x800.png)，24 位 RGB PNG。只需上传一次，可在各语言预览中核对 |
+| Global screenshots | [1280 × 800 英文工作台](assets/geoalign-workspace-1280x800.png)，24 位 RGB PNG。**旧截图待替换，含已移除的地图，请勿用于新版提交** |
 | Homepage URL | https://github.com/giff-org/GeoAlign |
 | Support URL | https://github.com/giff-org/GeoAlign/issues |
 | Official URL | 没有已验证的自有网站时留空 |
@@ -26,7 +26,7 @@
 
 > 按需识别当前出口 IP 的大致位置，一键应用为浏览器定位。可为不同网站单独设置固定位置、模糊保护或真实位置。
 
-截图来自实际运行的扩展，使用东京、旧金山和巴黎的示例地点，未查询个人 IP。地图标注保留 OpenStreetMap 贡献者署名。工具栏绿色图标表示保护开启，灰色图标表示暂停或放行真实位置。
+旧截图来自实际运行的扩展，使用东京、旧金山和巴黎的示例地点，未查询个人 IP。地图标注保留 OpenStreetMap 贡献者署名。工具栏绿色图标表示保护开启，灰色图标表示暂停或放行真实位置。
 
 ## Privacy
 
@@ -51,10 +51,10 @@ GeoAlign uses chrome.storage.local for preferences, fixed coordinates, named loc
 ### Host permission justification
 
 ```text
-Users can apply a global geolocation policy or site-specific rules to any supported website. GeoAlign needs access across sites to intercept Geolocation API calls at document start, including calls from embedded frames, before page scripts request a position. It uses the page address locally to match the applicable rule. Network access also supports user-requested exit IP lookups, map tiles and address searches. GeoAlign does not use this access for advertising or analytics.
+Users can apply a global geolocation policy or site-specific rules to any supported website. GeoAlign needs access across sites to intercept Geolocation API calls at document start, including calls from embedded frames, before page scripts request a position. It uses the page address locally to match the applicable rule. Only user-requested IP lookups and confirmed IP card refreshes contact the selected provider (ipwho.is, GeoJS or IPinfo) over HTTPS. GeoAlign requests no map tiles or third-party address geocoding. GeoAlign does not use this access for advertising or analytics.
 ```
 
-全局策略需要在受支持的网站及内嵌框架加载之初处理定位请求。页面地址用于本地规则匹配。外部请求用于 IP 查询、地图展示及地址搜索。
+全局策略需要在受支持的网站及内嵌框架加载之初处理定位请求。页面地址用于本地规则匹配。仅在用户主动查询或确认刷新 IP 卡片时通过 HTTPS 联系所选的 ipwho.is、GeoJS 或 IPinfo。扩展不请求地图瓦片或第三方地址地理编码。
 
 ### declarativeNetRequestWithHostAccess justification
 
@@ -66,13 +66,13 @@ GeoAlign uses local Chrome rules to set the Accept-Language request header for H
 
 ### Remote code（如有此字段）
 
-建议选 No。JavaScript 和样式随扩展打包。外部请求获取 IP 和地址查询结果、地图瓦片，不下载执行远程脚本。
+建议选 No。JavaScript 和样式随扩展打包。外部请求仅获取 IP 查询结果，不下载执行远程脚本。
 
 ### Data usage
 
 按当前 1.1.2 实现核对，以下是填写建议。提交前仍需发布者确认实际业务、扩展包和隐私政策一致。
 
-- 建议勾选 **Location**。扩展处理 IP、地区、浏览器定位、选定和模糊坐标。IP 服务商能看到出口 IP，瓦片请求可反映查看区域，地址查询会发送搜索文本。
+- 建议勾选 **Location**。扩展处理 IP、地区、浏览器定位、选定和模糊坐标。IP 服务商能看到出口 IP。
 - 建议勾选 **Web history**。按域名匹配规则，日志记录请求定位的域名和时间。即使仅在本地处理，也应披露。没有采集完整浏览历史。
 - 当前用途不包括身份资料、健康、支付、认证凭据、私人通信、通用用户行为跟踪或网页正文采集。请按后台最新定义核对其余选项。请求日志记录定位 API 调用，若后续增加通用网络、点击或输入监控，需要重新评估 User activity。
 

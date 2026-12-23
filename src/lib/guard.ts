@@ -62,7 +62,6 @@ declare global {
           reloadTab: (id: number | null) => Promise<boolean>;
           showPage: (name: string) => void;
           refreshAllIcons: () => Promise<void>;
-          mapTiles: () => { url: string; info: { attribution: string } };
         };
       };
       Util: {

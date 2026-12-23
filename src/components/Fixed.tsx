@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { change, coords, profile, providers, i18n, t, type CardPoint, type Point, type Settings } from '@/lib/guard';
-import { MapView, SearchPlace } from './Map';
 import { RegionalEditor } from './Regional';
 import { IP, RegionalSummary } from './shared';
 import { Button } from './ui/button';
@@ -11,9 +10,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 export function Fixed({ st }: { st: Settings }) {
   const [query, filter] = useState('');
   const [name, setName] = useState('');
-  const [editing, edit] = useState('');
+  const [editingId, edit] = useState('');
   const [refreshing, setRefreshing] = useState('');
   const [notice, show] = useState('');
+  const editing = st.savedFixedPositions.find((card) => card.id === editingId);
+  // A deletion here or in another workspace also discards the rename draft.
+  if (editingId && !editing) {
+    edit('');
+    setName('');
+  }
   const cards = st.savedFixedPositions.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
   async function refresh(card: CardPoint) {
     const meta = card.ipProfile;
@@ -133,8 +138,7 @@ export function Fixed({ st }: { st: Settings }) {
             className="flex gap-2"
             onSubmit={async (e) => {
               e.preventDefault();
-              const card = st.savedFixedPositions.find((c) => c.id === editing);
-              if (card && (await change('upsertFixedPositionBookmark', editing, name, card))) {
+              if (await change('upsertFixedPositionBookmark', editing.id, name, editing)) {
                 edit('');
                 setName('');
               }
@@ -161,7 +165,6 @@ export function Fixed({ st }: { st: Settings }) {
           </form>
         )}
         {notice && <small role="status">{notice}</small>}
-        <IP apply={pick} />
         <RegionalEditor
           key={JSON.stringify([
             st.activeBookmarkId,
@@ -175,15 +178,11 @@ export function Fixed({ st }: { st: Settings }) {
         />
       </section>
       <section className="panel">
+        <IP apply={pick} open disabled={!!editing} />
         <div className="row flex-wrap">
-          <h2>{t('customPinCard')}</h2>
+          <h2>{t('coordinates')}</h2>
           <span className="tabular-nums">{coords(st.fixedPos)}</span>
         </div>
-        <SearchPlace pick={pick} />
-        <div className="h-80">
-          <MapView point={st.fixedPos} pick={pick} />
-        </div>
-        <p>{t('mapPickHint')}</p>
         {!editing && (
           <form
             className="flex gap-2"
@@ -207,6 +206,33 @@ export function Fixed({ st }: { st: Settings }) {
             <Button>{t('saveAsCard')}</Button>
           </form>
         )}
+        <details>
+          <summary className="cursor-pointer font-medium">{t('manualCoordinates')}</summary>
+          <form
+            className="mt-3 grid gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              // Empty number inputs yield NaN, so neither blank field can silently become zero.
+              const form = event.currentTarget;
+              const lat = form.latitude.valueAsNumber;
+              const lng = form.longitude.valueAsNumber;
+              if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) return;
+              // Reapplying the same coordinates must not replace a profile with a bare point.
+              if (lat === st.fixedPos.latitude && lng === st.fixedPos.longitude) return;
+              pick({ latitude: lat, longitude: lng });
+            }}
+          >
+            <label>
+              {t('latitude')}
+              <Input name="latitude" type="number" required step="any" min={-90} max={90} />
+            </label>
+            <label>
+              {t('longitude')}
+              <Input name="longitude" type="number" required step="any" min={-180} max={180} />
+            </label>
+            <Button disabled={!!editing}>{t('applyFixed')}</Button>
+          </form>
+        </details>
       </section>
     </div>
   );

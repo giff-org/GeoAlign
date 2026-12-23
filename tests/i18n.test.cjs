@@ -59,3 +59,13 @@ for (const file of fs.readdirSync('src', {recursive: true}).filter(name => /\.ts
     assert.ok(en[match[1]] && zh[match[1]], file + ' references missing key ' + match[1]);
   }
 }
+
+// The bundled fallback dictionaries must match both locale files exactly.
+const fallback = fs.readFileSync('js/i18n.js', 'utf8');
+for (const [name, locale] of [['en', en], ['zh', zh]]) {
+  const prefix = 'const ' + name + ' = ';
+  const start = fallback.indexOf(prefix) + prefix.length;
+  const dict = JSON.parse(fallback.slice(start, fallback.indexOf('\n};', start) + 2));
+  assert.deepEqual(dict, Object.fromEntries(Object.entries(locale).map(([key, value]) => [key, value.message])));
+  assert.doesNotMatch(JSON.stringify(dict), /geocoder|mapPickHint|searchPlaceOrCoord|radiusPreview|previewOnly|customPinCard|openstreetmap|photon/i);
+}

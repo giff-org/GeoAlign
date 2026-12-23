@@ -88,7 +88,15 @@ export function Pause({ st }: { st: Settings }) {
   );
 }
 type Result = Point & { timezone?: string; city?: string; country: string; ip: string; providerLabel: string };
-export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
+export function IP({
+  apply,
+  open = false,
+  disabled = false,
+}: {
+  apply: (p: Point, name: string) => void;
+  open?: boolean;
+  disabled?: boolean;
+}) {
   const [provider, setProvider] = useState('ipwho');
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
@@ -106,7 +114,7 @@ export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
     }
   }
   return (
-    <details className="border-t pt-3">
+    <details open={open} className={open ? undefined : 'border-t pt-3'}>
       <summary className="cursor-pointer font-medium">
         <Globe2 className="inline size-4 mx-1" />
         {t('currentIPQuick')}
@@ -122,7 +130,7 @@ export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
           }}
           items={Object.entries(providers)}
         />
-        <Button disabled={busy} onClick={lookup}>
+        <Button disabled={busy || disabled} onClick={lookup}>
           {busy ? '…' : t('queryCurrentIP')}
         </Button>
       </div>
@@ -141,6 +149,7 @@ export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
           </p>
           <Button
             variant="outline"
+            disabled={disabled}
             onClick={() =>
               apply(
                 { latitude: result.latitude, longitude: result.longitude, ipProfile: result.ipProfile },

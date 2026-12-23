@@ -177,11 +177,23 @@ import WebKit
             const restored = await chrome.runtime.sendMessage({method:'importConfig',args:[backup]});
             if (!restored.ok || restored.counts.rules!==2) throw Error('backup round trip failed');
             """, arguments: [:], in: nil, contentWorld: .page)
+        try await rpc("setGlobalProfile", [["mode": "medium"]])
         ui.load(URLRequest(url: ctx.baseURL.appendingPathComponent("options.html")))
         try await expect(
             ui, "location.pathname === '/options.html' && document.querySelectorAll('[role=tab]').length===4")
         _ = try await ui.evaluateJavaScript("document.querySelectorAll('[role=tab]')[2].focus()")
         try await expect(ui, "document.querySelector('ol')?.innerText.includes('\(host)')")
+        _ = try await ui.evaluateJavaScript("document.querySelectorAll('[role=tab]')[0].focus()")
+        try await expect(ui, "document.querySelectorAll('[role=slider]').length === 2")
+        _ = try await ui.evaluateJavaScript("document.querySelector('[role=tabpanel] .pick').click()")
+        try await expect(ui, "document.querySelector('input[name=latitude]') && !!document.querySelector('details[open]')")
+        try await rpc("setGlobalProfile", [["mode": "fixed", "fixedPos": ["latitude": 34, "longitude": 118]]])
+        try await expect(ui, "document.body.innerText.includes('34.00000, 118.00000')")
+        _ = try await ui.evaluateJavaScript("document.querySelector('button[aria-haspopup=dialog]').click()")
+        try await expect(ui, "!!document.querySelector('[role=dialog]')")
+        _ = try await ui.evaluateJavaScript("document.querySelector('[role=dialog] button:not([aria-label])').click()")
+        try await expect(ui, "document.querySelector('[role=dialog] b')?.textContent.includes('34.00000, 118.00000 · ±')")
+        try await expect(ui, "performance.getEntriesByType('resource').every(r => !/^https?:/.test(r.name))")
         if let error = ctx.errors.first { throw error }
         print("Workspace loaded with no WebKit extension errors")
     }

@@ -190,9 +190,6 @@ globalThis.LocationGuard = (function () {
       isAndroid: function () {
         return navigator.userAgent.toLowerCase().indexOf('android') > -1;
       },
-      isBrave: function () {
-        return 'brave' in navigator;
-      },
     },
 
     // Browser.log(text, value)
@@ -284,7 +281,6 @@ globalThis.LocationGuard = (function () {
   };
 
   // Mercator projection
-  // https://wiki.openstreetmap.org/wiki/Mercator
   // https://en.wikipedia.org/wiki/Mercator_projection
 
   PlanarLaplace.prototype.getLatLon = function (cart) {
@@ -904,13 +900,6 @@ globalThis.LocationGuard = (function () {
 
   Browser.gui.getURL = function (url) {
     return browser.runtime.getURL(url);
-  };
-
-  Browser.gui.mapTiles = function () {
-    return {
-      url: Browser.capabilities.isBrave() ? 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png' : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      info: { attribution: 'Map data © OpenStreetMap contributors' },
-    };
   };
 
   Browser.capabilities.isDebugging = function () {
