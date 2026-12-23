@@ -129,13 +129,40 @@ try {
       globalThis.ipRequests++;
       if (globalThis.ipRequests === 2) return Promise.resolve(new Response(null, { status: 503 }));
       if (globalThis.ipRequests === 3)
-        return Promise.resolve(Response.json({ ip: '203.0.113.9', city: 'New City', latitude: 36, longitude: 120 }));
-      return Promise.resolve(Response.json({ ip: '203.0.113.7', city: 'Test City', latitude: 34, longitude: 118 }));
+        return Promise.resolve(
+          Response.json({
+            ip: '203.0.113.9',
+            city: 'New City',
+            country_code: 'FR',
+            timezone: { id: 'Europe/Paris' },
+            latitude: 36,
+            longitude: 120,
+          }),
+        );
+      return Promise.resolve(
+        Response.json({
+          ip: '203.0.113.7',
+          city: 'Test City',
+          country_code: 'JP',
+          timezone: { id: 'Asia/Tokyo' },
+          latitude: 34,
+          longitude: 118,
+        }),
+      );
     };
   });
-  await popup.locator('summary').click();
+  await popup
+    .locator('summary')
+    .filter({ hasText: /Quick locate/ })
+    .click();
   await popup.locator('details button').last().click();
+  await popup.getByText('Provider time zone · Asia/Tokyo').waitFor();
+  await popup.getByText('Asia/Tokyo · ja-JP').waitFor();
+  assert.equal(await page.evaluate(() => navigator.language), 'en-US', 'preview must not apply');
   await popup.getByText('Apply to fixed location').click();
+  await page.waitForFunction(
+    () => navigator.language === 'ja-JP' && Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tokyo',
+  );
   await popup.getByText('34.00000, 118.00000', { exact: true }).first().waitFor();
   assert.deepEqual(await geo(), [34, 118]);
 
@@ -154,6 +181,12 @@ try {
     assert.deepEqual(await geo(), expected);
   }
   assert.equal(await worker.evaluate(() => globalThis.ipRequests), 1);
+  await options.getByRole('combobox', { name: 'Website language', exact: true }).click();
+  await options.getByRole('option', { name: 'Custom', exact: true }).click();
+  await options.getByRole('combobox', { name: 'Website language · Custom' }).fill('en-GB');
+  await options.getByRole('button', { name: 'Save regional settings' }).click();
+  await page.waitForFunction(() => navigator.language === 'en-GB');
+  assert.equal(await options.evaluate(() => navigator.language), 'en-US');
   // A failed refresh keeps the selected profile intact. A confirmed retry updates it in place.
   const dialogs = [];
   options.on('dialog', (dialog) => {
@@ -168,10 +201,28 @@ try {
   await refresh.click();
   await options.getByText(/ipwho.is · New City/).waitFor();
   assert.deepEqual(await geo(), [36, 120]);
+  await page.waitForFunction(
+    () => navigator.language === 'en-GB' && Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Paris',
+  );
   assert.equal(await worker.evaluate(() => globalThis.ipRequests), 3);
   await options.evaluate(() => scrollTo(0, 0));
   await options.screenshot({ path: shots + '/profile.png', fullPage: true });
+  await options.setViewportSize({ width: 375, height: 800 });
+  await options.screenshot({ path: shots + '/regional-small.png', fullPage: true });
+  assert.equal(await options.evaluate(() => document.documentElement.scrollWidth), 375);
+  await options.setViewportSize({ width: 1280, height: 720 });
 
+  // Read the actual page and the isolated global test frame without a second IP request.
+  await popup.getByText('Current Site', { exact: true }).click();
+  await popup.locator('summary').filter({ hasText: 'Check time zones' }).click();
+  await popup.locator('dd').first().filter({ hasText: 'Europe/Paris' }).waitFor();
+  await options.getByText('Live Geolocation Self-Test').click();
+  await options.getByRole('dialog').locator('dd').first().filter({ hasText: 'Europe/Paris' }).waitFor();
+  assert.equal(await options.getByRole('dialog').locator('dd').count(), 3);
+  await options.screenshot({ path: shots + '/zone-test.png', animations: 'disabled' });
+  await options.keyboard.press('Escape');
+  await popup.getByText('Global Default', { exact: true }).first().click();
+  assert.equal(await worker.evaluate(() => globalThis.ipRequests), 3);
   // Session log records the delivered policy, and does not expose native coordinates.
   await options.getByRole('tab', { name: 'Requests & Cache' }).click();
   await options.getByText('Real coordinates withheld from log').waitFor();
@@ -230,6 +281,8 @@ try {
   assert.equal(JSON.parse(readFileSync(file)).config.domainRules['*.example.org'].mode, 'fixed');
   const config = JSON.parse(readFileSync(file)).config;
   assert.equal(config.savedFixedPositions.at(-1).ipProfile.region, 'New City');
+  assert.equal(config.savedFixedPositions.at(-1).ipProfile.timeZone, 'Europe/Paris');
+  assert.equal(config.savedFixedPositions.at(-1).regional.locale, 'en-GB');
   assert.ok(!JSON.stringify(config).includes('203.0.113.'));
   assert.ok(!config.requestLog && !config.cachedPos);
   await options.getByText('Restore default options').click();
@@ -253,6 +306,20 @@ try {
   await options.getByRole('tab', { name: '请求与缓存' }).click();
   await options.getByText('模糊位置缓存').waitFor();
   await options.screenshot({ path: shots + '/activity-small.png', fullPage: true });
+  assert.equal(await options.evaluate(() => document.documentElement.scrollWidth), 375);
+  await options.getByRole('tab', { name: '定位主控台' }).click();
+  await options
+    .getByRole('button', { name: /固定位置/ })
+    .first()
+    .click();
+  await options.getByRole('heading', { name: '时区与语言' }).waitFor();
+  await options
+    .getByRole('button', { name: /Test City/ })
+    .first()
+    .click();
+  await options.getByRole('combobox', { name: '网页语言 · 手动指定' }).waitFor();
+  assert.equal(await options.getByRole('combobox', { name: '网页语言 · 手动指定' }).inputValue(), 'en-GB');
+  await options.screenshot({ path: shots + '/regional-zh.png', fullPage: true });
   assert.equal(await options.evaluate(() => document.documentElement.scrollWidth), 375);
   await options.goto(url + 'demo.html');
   await options.getByRole('dialog').waitFor();

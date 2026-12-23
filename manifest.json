@@ -1,7 +1,7 @@
 {
   "name": "__MSG_extensionName__",
   "manifest_version": 3,
-  "version": "1.0.0",
+  "version": "1.1.2",
   "action": {
     "default_icon": {
       "16": "images/pin_16.png",
@@ -29,7 +29,8 @@
     "page": "options.html"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -40,6 +41,7 @@
         "<all_urls>"
       ],
       "js": [
+        "js/content/regional.js",
         "js/content/main-world.js"
       ],
       "run_at": "document_start",

@@ -20,8 +20,25 @@
   function mutateStorage(mutator) {
     const mutation = storageMutationQueue.then(async function () {
       const st = await Browser.storage.get();
+      const headers = Browser.languageRules;
+      const before = headers.rulesFor(st);
       const result = await mutator(st);
-      if (!result?.error) await Browser.storage.set(st);
+      if (result?.error) return result;
+      const after = headers.rulesFor(st);
+      const changed = JSON.stringify(before) !== JSON.stringify(after);
+      if (changed) {
+        try {
+          await headers.replace(after);
+        } catch {
+          return { error: 'languageRulesFailed' };
+        }
+      }
+      try {
+        await Browser.storage.set(st);
+      } catch (error) {
+        if (changed) await headers.replace(before);
+        throw error;
+      }
       return result;
     });
     storageMutationQueue = mutation.catch(function () {});
@@ -83,15 +100,59 @@
     return { latitude, longitude };
   }
 
-  // Retain only the provider, region and timestamp. Never copy the raw IP into a profile.
+  // Validate user input and imported settings with the browser's own ICU data.
+  function regionalValue(key, value) {
+    if (typeof value !== 'string' || !value || value.length > 100) return;
+    try {
+      if (key === 'timeZone') {
+        if (/^[+-]/.test(value)) return;
+        return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+      }
+      const locale = new Intl.Locale(value);
+      if (locale.baseName !== locale.toString() || !Intl.DateTimeFormat.supportedLocalesOf([locale.baseName]).length) return;
+      return locale.baseName;
+    } catch {
+      return;
+    }
+  }
+
   function profilePosition(value) {
     const pos = normalizeFixedPosition(value);
-    const meta = value?.ipProfile;
-    if (!pos || !meta) return pos;
+    if (!pos) return null;
+    if (value.regional !== undefined) {
+      if (!value.regional || typeof value.regional !== 'object' || Array.isArray(value.regional)) return null;
+      pos.regional = {};
+      for (const key of ['timeZone', 'locale']) {
+        if (!Object.hasOwn(value.regional, key)) continue;
+        const field = value.regional[key];
+        const normalized = field === null ? null : regionalValue(key, field);
+        if (normalized === undefined) return null;
+        pos.regional[key] = normalized;
+      }
+    }
+    const meta = value.ipProfile;
+    if (!meta) return pos;
     if (!['ipwho', 'geojs', 'ipinfo'].includes(meta.provider) ||
         typeof meta.fetchedAt !== 'string' || !Number.isFinite(Date.parse(meta.fetchedAt)) ||
         typeof meta.region !== 'string') return null;
     pos.ipProfile = { provider: meta.provider, region: meta.region.slice(0, 160), fetchedAt: new Date(meta.fetchedAt).toISOString() };
+    // Preserve the provider's spelling separately when ICU canonicalizes an IANA alias.
+    const rawZone = meta.providerTimeZone || meta.timeZone;
+    const timeZone = regionalValue('timeZone', rawZone);
+    if (timeZone) {
+      pos.ipProfile.timeZone = timeZone;
+      if (rawZone !== timeZone) pos.ipProfile.providerTimeZone = rawZone;
+    }
+    // An exit country is a language suggestion, not the user's UI language.
+    if (typeof meta.countryCode === 'string' && /^[A-Z]{2}$/.test(meta.countryCode)) {
+      const region = meta.countryCode;
+      const language = new Intl.Locale('und-' + region).maximize().language;
+      const known = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' }).of(region);
+      if (known && region !== 'ZZ') {
+        pos.ipProfile.countryCode = region;
+        pos.ipProfile.locale = regionalValue('locale', language + '-' + region);
+      }
+    }
     return pos;
   }
 
@@ -109,16 +170,30 @@
 
   // Update bound snapshots in the same mutation, without activating an unrelated profile.
   function updateCardPosition(st, bookmark, position) {
+    delete bookmark.regional;
     delete bookmark.ipProfile;
     Object.assign(bookmark, position);
     if (st.activeBookmarkId === bookmark.id) st.fixedPos = position;
     for (const rule of Object.values(st.domainRules)) {
       if (rule.bookmarkId === bookmark.id) {
-        rule.fixedPos = normalizeFixedPosition(position);
+        rule.fixedPos = position;
         rule.label = bookmark.name;
       }
     }
   }
+
+  Browser.rpc.register('setRegional', function (id, regional) {
+    return mutateStorage(function (st) {
+      const card = id && st.savedFixedPositions.find((item) => item.id === id);
+      if (id && !card) return { error: 'savedNoLongerExists' };
+      if (!id && st.activeBookmarkId) return { error: 'profileChanged' };
+      const position = profilePosition({ ...(card || st.fixedPos), regional });
+      if (!position) return { error: 'invalidRegional' };
+      if (card) updateCardPosition(st, card, position);
+      else st.fixedPos = position;
+      return { ok: true };
+    });
+  });
 
   Browser.rpc.register('upsertFixedPositionBookmark', function (id, name, position) {
     return mutateStorage(function (st) {
@@ -268,7 +343,7 @@
             return item.id == rule.bookmarkId;
           });
           if (!bookmark) return { error: 'savedNoLongerExists' };
-          const pos = normalizeFixedPosition(bookmark);
+          const pos = profilePosition(bookmark);
           if (!pos) return { error: 'selectedInvalid' };
           storedRule = {
             mode: 'fixed',
@@ -278,7 +353,7 @@
             updatedAt: Date.now(),
           };
         } else if (rule.fixedPos) {
-          const pos = normalizeFixedPosition(rule.fixedPos);
+          const pos = profilePosition(rule.fixedPos);
           if (!pos) return { error: 'selectedInvalid' };
           const matched = Util.findMatchingBookmark(st.savedFixedPositions, null, pos);
           storedRule = {
@@ -289,7 +364,7 @@
             updatedAt: Date.now(),
           };
         } else {
-          const fallbackPos = normalizeFixedPosition(st.fixedPos) || { latitude: 35.6895, longitude: 139.6917 };
+          const fallbackPos = profilePosition(st.fixedPos) || { latitude: 35.6895, longitude: 139.6917 };
           const matched = Util.findMatchingBookmark(st.savedFixedPositions, st.activeBookmarkId, fallbackPos);
           storedRule = {
             mode: 'fixed',
@@ -405,9 +480,9 @@
             const card = cards.get(rule.bookmarkId);
             if (!card) return invalid;
             next.bookmarkId = card.id;
-            next.fixedPos = normalizeFixedPosition(card);
+            next.fixedPos = profilePosition(card);
           } else if (rule.fixedPos != null) {
-            next.fixedPos = normalizeFixedPosition(rule.fixedPos);
+            next.fixedPos = profilePosition(rule.fixedPos);
             if (!next.fixedPos) return invalid;
           }
         }
@@ -431,6 +506,7 @@
       latitude: result.latitude, longitude: result.longitude,
       ipProfile: {
         provider: result.provider, fetchedAt: result.fetchedAt,
+        timeZone: result.timezone, countryCode: result.countryCode,
         region: [...new Set([result.city, result.region, result.country].filter(Boolean))].join(', '),
       },
     });
@@ -455,6 +531,7 @@
       const card = current.savedFixedPositions.find((item) => item.id === id);
       if (card?.ipProfile?.provider !== source.provider || card.ipProfile.fetchedAt !== source.fetchedAt)
         return { error: 'profileChanged' };
+      if (card.regional) position.regional = card.regional;
       updateCardPosition(current, card, position);
       return { ok: true };
     });
@@ -549,8 +626,19 @@
 
   Browser.rpc.register('clearRequestLog', () => writeLog());
 
+  // Reconcile persisted browser rules after an update or an interrupted write.
+  function restoreLanguageRules() {
+    storageMutationQueue = storageMutationQueue.then(async () => {
+      const settings = await Browser.storage.get();
+      await Browser.languageRules.replace(Browser.languageRules.rulesFor(settings));
+    }).catch(() => console.warn('GeoAlign: unable to restore language rules'));
+  }
+  chrome.runtime.onInstalled.addListener(restoreLanguageRules);
+  chrome.runtime.onStartup?.addListener(restoreLanguageRules);
+
   Browser.rpc.register('restoreDefaults', function () {
     const reset = storageMutationQueue.then(async function () {
+      await Browser.languageRules.replace([]);
       await Browser.storage.clear();
       if (chrome.storage.session) await writeLog();
       return await Browser.storage.get();

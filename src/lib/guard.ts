@@ -2,10 +2,18 @@ import { useEffect, useState } from 'react';
 import { formatCoord } from './utils';
 
 export const providers = { ipwho: 'ipwho.is', geojs: 'GeoJS', ipinfo: 'IPinfo' };
+export type Regional = { timeZone?: string | null; locale?: string | null };
 export type Point = {
+  regional?: Regional;
   latitude: number;
   longitude: number;
-  ipProfile?: { provider: keyof typeof providers; region: string; fetchedAt: string };
+  ipProfile?: Regional & {
+    countryCode?: string;
+    providerTimeZone?: string;
+    provider: keyof typeof providers;
+    region: string;
+    fetchedAt: string;
+  };
 };
 export type CardPoint = Point & { id: string; name: string };
 export const levels = ['low', 'medium', 'high'] as const;
@@ -30,6 +38,8 @@ export type Tab = { domain: string; tabId: number | null };
 type Policy = {
   effectiveMode: Mode;
   configuredMode: Mode;
+  regional: Regional;
+  exitTimeZone?: string;
   fixedPos: Point;
   bookmark?: CardPoint;
   matchedDomain: string;
@@ -46,7 +56,7 @@ declare global {
       Browser: {
         init: (name: string) => void;
         storage: { get: () => Promise<Settings> };
-        rpc: { call: (tab: null, method: string, args: unknown[]) => Promise<unknown> };
+        rpc: { call: (tab: number | null, method: string, args: unknown[]) => Promise<unknown> };
         gui: {
           getActiveTabContext: (id: number | null) => Promise<Tab>;
           reloadTab: (id: number | null) => Promise<boolean>;
@@ -56,6 +66,7 @@ declare global {
         };
       };
       Util: {
+        regionalFor: (point: Point) => Regional;
         getMergedDomainRules: (st: Settings) => Record<string, Rule>;
         resolveEffectivePolicy: (st: Settings, domain: string) => Policy;
       };

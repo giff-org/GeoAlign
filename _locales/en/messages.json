@@ -814,5 +814,74 @@
   },
   "profileChanged": {
     "message": "This card changed during lookup. Check it before refreshing again."
+  },
+  "regionalTitle": {
+    "message": "Time zone & language"
+  },
+  "regionalTimeZone": {
+    "message": "Time zone"
+  },
+  "regionalLanguage": {
+    "message": "Website language"
+  },
+  "regionalBrowser": {
+    "message": "Browser default"
+  },
+  "regionalIp": {
+    "message": "From IP"
+  },
+  "regionalManual": {
+    "message": "Custom"
+  },
+  "regionalHelp": {
+    "message": "Applies to this location and its linked sites. Language is estimated from the exit country. Custom values survive IP refreshes. Reload open sites after saving."
+  },
+  "regionalPreview": {
+    "message": "Applying this result also sets the website time zone and language when available, including Accept-Language."
+  },
+  "saveRegional": {
+    "message": "Save regional settings"
+  },
+  "regionalSaved": {
+    "message": "Saved. Reload open pages."
+  },
+  "invalidRegional": {
+    "message": "Enter a valid time zone and supported language tag, e.g. Asia/Tokyo and ja-JP."
+  },
+  "languageRulesFailed": {
+    "message": "Chrome could not update language rules. Your changes were not saved."
+  },
+  "zoneCheck": {
+    "message": "Check time zones"
+  },
+  "zoneTest": {
+    "message": "Global test frame"
+  },
+  "zonePage": {
+    "message": "Current page"
+  },
+  "zoneExit": {
+    "message": "Saved IP result"
+  },
+  "zoneConfig": {
+    "message": "Effective setting"
+  },
+  "zoneProvider": {
+    "message": "Provider time zone"
+  },
+  "zoneUnavailable": {
+    "message": "Unavailable"
+  },
+  "zoneInitial": {
+    "message": "Page started in $1. Reload to clear earlier readings."
+  },
+  "zoneMismatch": {
+    "message": "Page and setting differ. Reload and check the site rule."
+  },
+  "zoneOverride": {
+    "message": "The selected time zone differs from the IP result."
+  },
+  "zoneSource": {
+    "message": "Uses the saved lookup. Other providers or routes may report a different zone."
   }
 }

@@ -7,6 +7,11 @@ const api = context.LocationGuardIPLookup;
 const ipwho = {success:true,ip:'1.2.3.4',country:'中国',country_code:'CN',region:'北京',city:'北京',latitude:39.9,longitude:116.4,connection:{isp:'Example'},timezone:{id:'Asia/Shanghai'}};
 const geojs = {ip:'1.2.3.4',country:'China',country_code:'CN',region:'Beijing',city:'Beijing',latitude:'39.9',longitude:'116.4',organization:'Example',timezone:'Asia/Shanghai'};
 const ipinfo = {ip:'1.2.3.4',city:'Beijing',region:'Beijing',country:'CN',loc:'39.9,116.4',org:'Example',timezone:'Asia/Shanghai'};
+for (const [provider, input] of Object.entries({ ipwho, geojs, ipinfo })) {
+  const result = api.parseProvider(provider, input, 'en');
+  assert.equal(result.countryCode, 'CN');
+  assert.equal(result.timezone, 'Asia/Shanghai');
+}
 assert.equal(api.parseProvider('ipwho', ipwho, 'zh_CN').city, '北京');
 assert.equal(api.parseProvider('geojs', geojs, 'en').latitude, 39.9);
 assert.equal(api.parseProvider('ipinfo', ipinfo, 'en').longitude, 116.4);

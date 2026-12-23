@@ -1,6 +1,6 @@
-# GeoAlign 1.0.0 · Chrome 应用商店送审材料
+# GeoAlign 1.1.2 · Chrome 应用商店送审材料
 
-本目录供发布者填写后台使用。不要把材料合集当作扩展程序上传。扩展包为项目根目录下的 `releases/geoalign-1.0.0.zip`。
+本目录供发布者填写后台使用。不要把材料合集当作扩展程序上传。扩展包为项目根目录下的 `releases/geoalign-1.1.2.zip`。
 
 ## Store listing
 
@@ -30,12 +30,12 @@
 
 ## Privacy
 
-以下三个英文文本框可分别复制，每项均少于 1,000 字符。中文用于核对含义。
+以下四个英文文本框可分别复制，每项均少于 1,000 字符。中文用于核对含义。
 
 ### Single purpose description
 
 ```text
-GeoAlign lets users control the location websites receive through the browser Geolocation API. Users can apply a fixed point, choose a location estimated from their current exit IP, add a random offset or allow the original browser location. Site rules, the self-test and the local request log help users apply and verify that choice.
+GeoAlign lets users control the location websites receive through the browser Geolocation API. Users can apply a fixed point, choose a location estimated from their current exit IP, add a random offset or allow the original browser location. Fixed profiles can align the website time zone and language with the selected location. Site rules, the self-test and the local request log help users apply and verify that choice.
 ```
 
 帮助用户按网站控制、验证浏览器返回的地理位置。出口 IP 估算、地点卡片、自测和本地请求记录都服务于这一用途。
@@ -56,13 +56,21 @@ Users can apply a global geolocation policy or site-specific rules to any suppor
 
 全局策略需要在受支持的网站及内嵌框架加载之初处理定位请求。页面地址用于本地规则匹配。外部请求用于 IP 查询、地图展示及地址搜索。
 
+### declarativeNetRequestWithHostAccess justification
+
+```text
+GeoAlign uses local Chrome rules to set the Accept-Language request header for HTTP and HTTPS destinations that use a fixed location with a selected language. This keeps the language sent to the website consistent with the location profile. Chrome also appends local Server-Timing response entries to initialize regional settings before the first document script and identify eligible worker contexts. Users can choose the browser default, and pausing clears overrides. These rules do not collect request bodies or send browsing history to the developer.
+```
+
+浏览器按请求目标域名修改网页语言请求头。用户可按地点关闭，暂停时清除覆盖。
+
 ### Remote code（如有此字段）
 
 建议选 No。JavaScript 和样式随扩展打包。外部请求获取 IP 和地址查询结果、地图瓦片，不下载执行远程脚本。
 
 ### Data usage
 
-按当前 1.0.0 实现核对，以下是填写建议。提交前仍需发布者确认实际业务、扩展包和隐私政策一致。
+按当前 1.1.2 实现核对，以下是填写建议。提交前仍需发布者确认实际业务、扩展包和隐私政策一致。
 
 - 建议勾选 **Location**。扩展处理 IP、地区、浏览器定位、选定和模糊坐标。IP 服务商能看到出口 IP，瓦片请求可反映查看区域，地址查询会发送搜索文本。
 - 建议勾选 **Web history**。按域名匹配规则，日志记录请求定位的域名和时间。即使仅在本地处理，也应披露。没有采集完整浏览历史。

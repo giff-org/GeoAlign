@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Check, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { change, coords, profile, providers, i18n, t, type CardPoint, type Point, type Settings } from '@/lib/guard';
 import { MapView, SearchPlace } from './Map';
-import { IP } from './shared';
+import { RegionalEditor } from './Regional';
+import { IP, RegionalSummary } from './shared';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
@@ -48,9 +49,9 @@ export function Fixed({ st }: { st: Settings }) {
           <div className="space-y-2 max-h-80 overflow-auto p-0.5">
             {!cards.length && <p>{t(query ? 'noResults' : 'noSavedCardsYet')}</p>}
             {cards.map((card) => (
-              <div className="flex items-center" key={card.id}>
+              <div className="flex flex-wrap items-center justify-end sm:flex-nowrap" key={card.id}>
                 <button
-                  className="pick flex-1 min-w-0"
+                  className="pick w-full min-w-0 sm:flex-1"
                   aria-pressed={st.activeBookmarkId === card.id}
                   onClick={() => {
                     edit('');
@@ -61,9 +62,13 @@ export function Fixed({ st }: { st: Settings }) {
                   <b>{card.name}</b>
                   {st.activeBookmarkId === card.id && <Check className="inline ml-1 size-4" />}
                   <small className="block tabular-nums">{coords(card)}</small>
+                  <RegionalSummary point={card} />
                   {card.ipProfile && (
                     <small className="block mt-1">
                       {providers[card.ipProfile.provider]} · {card.ipProfile.region}
+                      <br />
+                      {t('zoneProvider')} ·{' '}
+                      {card.ipProfile.providerTimeZone || card.ipProfile.timeZone || t('zoneUnavailable')}
                       <br />
                       {t('profileUpdated')}{' '}
                       {new Date(card.ipProfile.fetchedAt).toLocaleString(i18n.language.replace('_', '-'))}
@@ -157,6 +162,17 @@ export function Fixed({ st }: { st: Settings }) {
         )}
         {notice && <small role="status">{notice}</small>}
         <IP apply={pick} />
+        <RegionalEditor
+          key={JSON.stringify([
+            st.activeBookmarkId,
+            st.fixedPos.latitude,
+            st.fixedPos.longitude,
+            st.fixedPos.ipProfile?.fetchedAt,
+          ])}
+          point={st.fixedPos}
+          id={st.activeBookmarkId}
+          name={st.savedFixedPositions.find((c) => c.id === st.activeBookmarkId)?.name}
+        />
       </section>
       <section className="panel">
         <div className="row flex-wrap">

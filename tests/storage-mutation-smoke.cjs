@@ -30,7 +30,12 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+let headerRules = [];
 const chrome = {
+  declarativeNetRequest: {
+    getDynamicRules: async () => headerRules,
+    updateDynamicRules: async ({addRules}) => { headerRules = clone(addRules); },
+  },
   runtime: {
     getManifest: () => ({ action: {}, update_url: 'https://updates.invalid' }),
     getURL: (path) => 'chrome-extension://test/' + path,
@@ -101,7 +106,7 @@ vm.runInContext(fs.readFileSync('js/background.js', 'utf8'), context, {
   filename: 'background.js',
 });
 
-assert.deepEqual(importedScripts, ['ip-lookup.js', 'i18n.js', 'common.js', 'background/main.js']);
+assert.deepEqual(importedScripts, ['ip-lookup.js', 'i18n.js', 'common.js', 'background/language.js', 'background/main.js']);
 assert.equal(messageListeners.length, 1);
 
 function send(method, args = []) {

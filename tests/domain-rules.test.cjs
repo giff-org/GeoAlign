@@ -30,7 +30,14 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+let headerRules = [];
 const chrome = {
+  declarativeNetRequest: {
+    getDynamicRules: async () => headerRules,
+    updateDynamicRules: async ({ addRules }) => {
+      headerRules = clone(addRules);
+    },
+  },
   runtime: {
     getManifest: () => ({ action: {}, update_url: 'https://updates.invalid' }),
     getURL: (p) => 'chrome-extension://test/' + p,
@@ -323,19 +330,101 @@ async function simulateContentGeolocation(
     ipProfile: {
       provider: 'ipwho',
       region: 'Tokyo',
+      countryCode: 'JP',
+      timeZone: 'Asia/Tokyo',
       fetchedAt: '2026-12-20T00:00:00.000Z',
       ip: '203.0.113.1',
     },
   };
+  await send('setGlobalProfile', [{ mode: 'fixed' }]);
   await send('saveFixedPos', [point]);
   const ipCard = (await send('upsertFixedPositionBookmark', [null, 'Exit', stored.global.fixedPos])).bookmark;
   assert.equal(ipCard.ipProfile.region, 'Tokyo');
   assert.equal(ipCard.ipProfile.ip, undefined);
+  await send('saveFixedPos', [{ latitude: 34, longitude: 118 }]);
+  assert.equal(stored.global.activeBookmarkId, null);
+  assert.deepEqual(clone(policy('other.test').regional), {});
+  await send('setDomainRule', [
+    'same.test',
+    {
+      mode: 'fixed',
+      fixedPos: { ...point, ipProfile: { ...point.ipProfile, countryCode: 'HK', timeZone: 'Asia/Hong_Kong' } },
+    },
+  ]);
+  assert.deepEqual(clone(policy('same.test').regional), { timeZone: 'Asia/Hong_Kong', locale: 'zh-HK' });
+  await send('removeDomainRule', ['same.test']);
   await send('setDomainRule', ['bound.test', { mode: 'fixed', bookmarkId: ipCard.id }]);
   await send('setGlobalProfile', [{ mode: 'fixed', bookmarkId: tokyoRes.bookmark.id }]);
+  assert.deepEqual(clone(policy('bound.test').regional), { timeZone: 'Asia/Tokyo', locale: 'ja-JP' });
+  assert.deepEqual(clone(policy('my-app.dev').regional), {});
+  assert.deepEqual(clone(policy('other.test').regional), {});
+  // Use the provider time zone only when supplied. Never infer a zone from a city label.
+  await send('setDomainRule', [
+    'missing.test',
+    {
+      mode: 'fixed',
+      fixedPos: {
+        ...point,
+        ipProfile: { ...point.ipProfile, timeZone: undefined, region: 'New York', countryCode: 'US' },
+      },
+    },
+  ]);
+  assert.deepEqual(clone(policy('missing.test').regional), { locale: 'en-US' });
+  assert.equal(policy('missing.test').exitTimeZone, undefined);
+  await send('setDomainRule', [
+    'different.test',
+    {
+      mode: 'fixed',
+      fixedPos: {
+        ...point,
+        regional: { timeZone: 'America/Los_Angeles' },
+        ipProfile: { ...point.ipProfile, timeZone: 'America/Chicago', region: 'New York', countryCode: 'US' },
+      },
+    },
+  ]);
+  assert.equal(policy('different.test').regional.timeZone, 'America/Los_Angeles');
+  assert.equal(policy('different.test').exitTimeZone, 'America/Chicago');
+  const replace = chrome.declarativeNetRequest.updateDynamicRules;
+  chrome.declarativeNetRequest.updateDynamicRules = async () => {
+    throw Error('limit');
+  };
+  assert.equal((await send('setRegional', [ipCard.id, { locale: 'fr-FR' }])).error, 'languageRulesFailed');
+  assert.equal(policy('bound.test').regional.locale, 'ja-JP');
+  chrome.declarativeNetRequest.updateDynamicRules = replace;
+
+  // A nested wildcard and an exact whitelist must mask the global language independently.
+  await send('setGlobalProfile', [{ mode: 'fixed', bookmarkId: ipCard.id }]);
+  await send('setDomainRule', [
+    '*.regional.test',
+    { mode: 'fixed', fixedPos: { latitude: 1, longitude: 1, regional: { locale: 'es-ES' } } },
+  ]);
+  await send('setDomainRule', [
+    '*.fr.regional.test',
+    { mode: 'fixed', fixedPos: { latitude: 1, longitude: 1, regional: { locale: 'fr-FR' } } },
+  ]);
+  await send('setDomainRule', ['native.fr.regional.test', { mode: 'real' }]);
+  for (const host of [
+    'regional.test',
+    'other.regional.test',
+    'a.fr.regional.test',
+    'native.fr.regional.test',
+    'notregional.test',
+  ]) {
+    const match = headerRules
+      .filter((rule) => new RegExp(rule.condition.regexFilter).test('https://' + host + '/'))
+      .sort((a, b) => b.priority - a.priority)[0];
+    assert.equal(match.action.requestHeaders?.[0].value, policy(host).regional.locale, host);
+  }
+  await send('setGlobalProfile', [{ mode: 'fixed', bookmarkId: tokyoRes.bookmark.id }]);
+  const invalidRegion = await send('setRegional', [ipCard.id, { timeZone: 'Nowhere/Fake' }]);
+  assert.equal(invalidRegion.error, 'invalidRegional');
+  assert.equal((await send('setRegional', [ipCard.id, { locale: 'en_GB' }])).error, 'invalidRegional');
+  assert.equal((await send('setRegional', [ipCard.id, { locale: 'en-GB' }])).ok, true);
   bgContext.LocationGuardIPLookup.lookup = async () => ({
     provider: 'ipwho',
     city: 'Paris',
+    timezone: 'Europe/Paris',
+    countryCode: 'FR',
     latitude: 48,
     longitude: 2,
     fetchedAt: new Date().toISOString(),
@@ -343,6 +432,10 @@ async function simulateContentGeolocation(
   await send('refreshIpProfile', [ipCard.id, 'en']);
   assert.equal(policy('bound.test').fixedPos.latitude, 48);
   assert.equal(stored.global.fixedPos.latitude, 35.6895);
+  assert.deepEqual(clone(policy('bound.test').regional), { timeZone: 'Europe/Paris', locale: 'en-GB' });
+  await send('setPaused', [true]);
+  assert.deepEqual(clone(policy('bound.test').regional), {});
+  await send('setPaused', [false]);
   const backup = await send('exportConfig');
   assert.equal(backup.config.requestLog, undefined);
   assert.equal((await send('importConfig', [backup])).ok, true);
@@ -363,6 +456,7 @@ async function simulateContentGeolocation(
   assert.equal((await refreshing).error, 'profileChanged');
   assert.equal(policy('bound.test').fixedPos.latitude, 48);
 
+  assert.deepEqual(clone(policy('bound.test').regional), { timeZone: 'Europe/Paris', locale: 'en-GB' });
   // Concurrent log appends stay bounded. Raw URLs and native coordinates never enter the session.
   await send('clearRequestLog');
   await Promise.all(

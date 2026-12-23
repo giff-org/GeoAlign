@@ -423,9 +423,10 @@ globalThis.LocationGuard = (function () {
         });
         if (byId) return byId;
       }
-      if (position) {
+      // Two profiles can share coordinates while representing different regional settings.
+      if (position && !position.ipProfile && !position.regional) {
         var byPos = list.find(function (item) {
-          return Util.sameCoordinates(item, position);
+          return !item?.ipProfile && !item?.regional && Util.sameCoordinates(item, position);
         });
         if (byPos) return byPos;
       }
@@ -450,6 +451,15 @@ globalThis.LocationGuard = (function () {
         }
       });
       return merged;
+    },
+    // Missing fields follow the applied IP snapshot. Explicit null restores the browser default.
+    regionalFor: function (point) {
+      const result = {};
+      for (const key of ['timeZone', 'locale']) {
+        const value = Object.hasOwn(point?.regional || {}, key) ? point.regional[key] : point?.ipProfile?.[key];
+        if (value) result[key] = value;
+      }
+      return result;
     },
     resolveEffectivePolicy: function (st, urlOrDomain) {
       st = st || Browser.storage._default;
@@ -482,12 +492,13 @@ globalThis.LocationGuard = (function () {
           ? { latitude: Number(st.fixedPos.latitude), longitude: Number(st.fixedPos.longitude) }
           : { latitude: 35.6895, longitude: 139.6917 };
 
-      var globalBookmark = Util.findMatchingBookmark(bookmarks, st.activeBookmarkId, fallbackGlobalPos);
+      var globalBookmark = Util.findMatchingBookmark(bookmarks, st.activeBookmarkId, st.fixedPos);
       var globalFixedPos =
         globalBookmark && st.activeBookmarkId && globalBookmark.id == st.activeBookmarkId
           ? { latitude: Number(globalBookmark.latitude), longitude: Number(globalBookmark.longitude) }
           : fallbackGlobalPos;
 
+      var regionalSource = st.activeBookmarkId && globalBookmark?.id === st.activeBookmarkId ? globalBookmark : st.fixedPos;
       var resolvedBookmark = globalBookmark;
       var resolvedFixedPos = globalFixedPos;
 
@@ -498,6 +509,7 @@ globalThis.LocationGuard = (function () {
             })
           : null;
         if (siteBookmark) {
+          regionalSource = siteBookmark;
           resolvedBookmark = siteBookmark;
           resolvedFixedPos = {
             latitude: Number(siteBookmark.latitude),
@@ -508,11 +520,12 @@ globalThis.LocationGuard = (function () {
           Number.isFinite(Number(siteRule.fixedPos.latitude)) &&
           Number.isFinite(Number(siteRule.fixedPos.longitude))
         ) {
+          regionalSource = siteRule.fixedPos;
           resolvedFixedPos = {
             latitude: Number(siteRule.fixedPos.latitude),
             longitude: Number(siteRule.fixedPos.longitude),
           };
-          resolvedBookmark = Util.findMatchingBookmark(bookmarks, null, resolvedFixedPos);
+          resolvedBookmark = Util.findMatchingBookmark(bookmarks, null, siteRule.fixedPos);
         }
       }
 
@@ -532,6 +545,10 @@ globalThis.LocationGuard = (function () {
         isProtected: !st.paused && configuredMode !== 'real',
         isWhitelisted: hasSiteRule && siteRule.mode === 'real',
         fixedPos: resolvedFixedPos,
+        exitTimeZone: effectiveMode === 'fixed'
+          ? regionalSource?.ipProfile?.providerTimeZone || regionalSource?.ipProfile?.timeZone
+          : undefined,
+        regional: effectiveMode === 'fixed' ? Util.regionalFor(regionalSource) : {},
         bookmark: resolvedBookmark || null,
         noiseLevel: noiseLevel,
         noiseConfig: noiseConfig,

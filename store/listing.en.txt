@@ -8,6 +8,8 @@ Save places you use often
 
 In the workspace, select Fixed Location. Search for a place, enter latitude and longitude, drag the map pin or apply an IP lookup result. Save it as a named card. Switching cards reuses the saved coordinates without another IP lookup. Refresh an IP card only when you want to update it and the websites linked to it.
 
+IP profiles also use the returned time zone and suggest a language based on the exit country. You can set either one manually or keep the browser default. Websites can read the selected values, and matching requests send the selected language in the Accept-Language header. Your system settings stay unchanged.
+
 Choose a different setting for each site
 
 • Use a fixed location to test a local search or a map in another city. By default this mode returns the selected coordinates without requesting device location.

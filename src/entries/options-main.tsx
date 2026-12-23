@@ -18,10 +18,11 @@ import { MapView } from '@/components/Map';
 import { Fixed } from '@/components/Fixed';
 import { Noise } from '@/components/Noise';
 import { Rules } from '@/components/Rules';
+import { TimeZoneCheck } from '@/components/TimeZoneCheck';
 import { Activity } from '@/components/Activity';
 import { Preferences } from '@/components/Settings';
 
-function SelfTest() {
+function SelfTest({ st }: { st: Settings }) {
   const [result, set] = useState<GeolocationCoordinates>();
   const [busy, wait] = useState(false);
   const [error, show] = useState('');
@@ -56,11 +57,12 @@ function SelfTest() {
           {t('selfTestTitle')}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('selfTestTitle')}</DialogTitle>
           <DialogDescription>{t('testHint')}</DialogDescription>
         </DialogHeader>
+        <TimeZoneCheck st={st} />
         {result && (
           <>
             <b className="tabular-nums">
@@ -104,7 +106,7 @@ function Workspace({ st }: { st: Settings }) {
           <Status st={st} />
           <div className="flex gap-2 flex-wrap">
             <Pause st={st} />
-            <SelfTest />
+            <SelfTest st={st} />
           </div>
         </Card>
         <TabsContent value="cockpit" className="space-y-5">

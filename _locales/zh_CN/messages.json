@@ -814,5 +814,74 @@
   },
   "profileChanged": {
     "message": "查询期间卡片已变更，请核对后再刷新。"
+  },
+  "regionalTitle": {
+    "message": "时区与语言"
+  },
+  "regionalTimeZone": {
+    "message": "网页时区"
+  },
+  "regionalLanguage": {
+    "message": "网页语言"
+  },
+  "regionalBrowser": {
+    "message": "浏览器默认"
+  },
+  "regionalIp": {
+    "message": "跟随 IP"
+  },
+  "regionalManual": {
+    "message": "手动指定"
+  },
+  "regionalHelp": {
+    "message": "设置跟随当前地点，对绑定的网站生效。语言根据出口国家或地区推断。手动值在刷新 IP 时保留，保存后请刷新网页。"
+  },
+  "regionalPreview": {
+    "message": "应用后将同步可用的时区和推断语言，包括请求头 Accept-Language。"
+  },
+  "saveRegional": {
+    "message": "保存时区和语言"
+  },
+  "regionalSaved": {
+    "message": "已保存，请刷新网页。"
+  },
+  "invalidRegional": {
+    "message": "请填写有效的时区与浏览器支持的语言标签，例如 Asia/Tokyo 和 ja-JP。"
+  },
+  "languageRulesFailed": {
+    "message": "Chrome 无法更新语言规则，本次修改未保存。"
+  },
+  "zoneCheck": {
+    "message": "时区对照"
+  },
+  "zoneTest": {
+    "message": "全局自测实测"
+  },
+  "zonePage": {
+    "message": "当前网页实测"
+  },
+  "zoneExit": {
+    "message": "IP 记录时区"
+  },
+  "zoneConfig": {
+    "message": "生效配置"
+  },
+  "zoneProvider": {
+    "message": "服务商时区"
+  },
+  "zoneUnavailable": {
+    "message": "暂无数据"
+  },
+  "zoneInitial": {
+    "message": "页面启动时为 $1，刷新可清除网页已缓存的结果。"
+  },
+  "zoneMismatch": {
+    "message": "网页实测与配置不同，请刷新并核对网站规则。"
+  },
+  "zoneOverride": {
+    "message": "所选时区与 IP 记录不同。"
+  },
+  "zoneSource": {
+    "message": "仅对照已保存的查询结果。不同服务商或分流出口可能显示其他时区。"
   }
 }

@@ -1,6 +1,26 @@
 (function () {
   const { Browser, Util, PostRPC, PlanarLaplace } = globalThis.LocationGuard;
 
+  // Push only effective regional defaults, never the user's profile or rule list.
+  if (!Browser.inDemo && chrome.storage.local.onChanged) {
+    const policyUrl = /^(about:|blob:)/.test(location.protocol) ? window.origin : location.href;
+    let revision = 0;
+    let previous = '';
+    function publish(settings) {
+      const detail = JSON.stringify(Util.resolveEffectivePolicy(settings, policyUrl).regional);
+      if (detail === previous) return;
+      previous = detail;
+      window.dispatchEvent(new CustomEvent('geoalign-regional', { detail }));
+    }
+    chrome.storage.local.onChanged.addListener((changes) => {
+      if (!changes.global) return;
+      revision++;
+      publish(changes.global.newValue || Browser.storage._default);
+    });
+    Browser.storage.get().then((settings) => { if (!revision) publish(settings); });
+  }
+
+  if (!navigator.geolocation) return;
   // Keep the native method before the demo replaces it in the same JavaScript realm.
   var getCurrentPosition = navigator.geolocation.getCurrentPosition;
 
@@ -144,6 +164,23 @@
 
     // Only the top frame owns the tab-level URL and API call count.
     if (!inFrame) {
+      Browser.rpc.register('readTimeZone', function () {
+        let result;
+        function receive(event) {
+          if (typeof event.detail !== 'string' || event.detail.length > 512) return;
+          try {
+            const {zone, initial, offset} = JSON.parse(event.detail);
+            if (typeof zone === 'string' && typeof initial === 'string' && Number.isFinite(offset)) {
+              result = {zone, initial, offset};
+            }
+          } catch { /* Web content may also dispatch events. */ }
+        }
+        window.addEventListener('geoalign-zone-result', receive, {once:true});
+        window.dispatchEvent(new CustomEvent('geoalign-read-zone'));
+        window.removeEventListener('geoalign-zone-result', receive);
+        return result;
+      });
+
       Browser.rpc.register('getState', function (tabId) {
         return {
           callUrl: callUrl,

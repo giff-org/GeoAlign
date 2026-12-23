@@ -40,6 +40,15 @@ export function Brand() {
     </h1>
   );
 }
+export function RegionalSummary({ point }: { point: Point }) {
+  const { timeZone, locale } = Util.regionalFor(point);
+  return timeZone || locale ? (
+    <small className="block">
+      {timeZone || t('regionalBrowser')} · {locale || t('regionalBrowser')}
+    </small>
+  ) : null;
+}
+
 export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
   const p = Util.resolveEffectivePolicy(st, domain);
   const Icon = p.isProtected ? ShieldCheck : ShieldOff;
@@ -67,6 +76,7 @@ export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
         <small>{domain ? p.matchedDomain || t('statusGlobalBadge') : t('scopeGlobal')}</small>
       </div>
       <strong className="block text-lg tracking-tight tabular-nums">{output(st, p)}</strong>
+      {p.effectiveMode === 'fixed' && <RegionalSummary point={{ ...p.fixedPos, regional: p.regional }} />}
     </div>
   );
 }
@@ -77,7 +87,7 @@ export function Pause({ st }: { st: Settings }) {
     </Button>
   );
 }
-type Result = Point & { city?: string; country: string; ip: string; providerLabel: string };
+type Result = Point & { timezone?: string; city?: string; country: string; ip: string; providerLabel: string };
 export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
   const [provider, setProvider] = useState('ipwho');
   const [result, setResult] = useState<Result>();
@@ -123,6 +133,11 @@ export function IP({ apply }: { apply: (p: Point, name: string) => void }) {
             {result.providerLabel} · {result.ip} · {result.city} {result.country}
             <br />
             {coords(result)}
+            <small className="block">
+              {t('zoneProvider')} · {typeof result.timezone === 'string' ? result.timezone : t('zoneUnavailable')}
+            </small>
+            <RegionalSummary point={result} />
+            <small className="block">{t('regionalPreview')}</small>
           </p>
           <Button
             variant="outline"

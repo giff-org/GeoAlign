@@ -1,6 +1,6 @@
 # GeoAlign Privacy Policy
 
-[简体中文](#简体中文) · Version 1.0.0 · Last updated December 22, 2026
+[简体中文](#简体中文) · Version 1.1.2 · Last updated December 23, 2026
 
 GeoAlign lets you choose the location a website receives through the browser’s Geolocation API. It runs without an account. The extension has no developer-operated data collection server, advertising SDK or usage analytics. It does not change your network route or conceal your public IP.
 
@@ -14,6 +14,10 @@ GeoAlign runs on supported pages and frames from the start of page loading. It u
 - **Self-test.** Starting a test uses your global policy. When a result is available, the preview requests map tiles around it. With real location enabled, this may reveal the area around your actual position to the tile service.
 
 Browser or operating system location services may contact their own providers. Websites that receive a location handle it under their own policies.
+
+## Time zone and website language
+
+Applying an IP result uses the provider’s time zone and estimates a language from the exit country code on your device. These values and any manual overrides are stored with the fixed location and included in configuration backups. You may choose browser defaults independently for both fields. No extra IP lookup is needed. A site can read the selected language and time zone through web APIs. Chrome applies local request rules to send the selected language in the Accept-Language header to matching HTTP and HTTPS destinations, including embedded resources. For matching documents, Chrome also appends local Server-Timing response entries with the selected zone and language and a flag for supported dedicated workers. These entries are visible to page scripts and do not send coordinates, an IP address or a rule list to a server. Opening the time zone comparison reads the page’s current time zone and UTC offset locally without querying an IP provider. Pausing or using real or fuzzy location disables these overrides for the corresponding destination.
 
 ## Storage and controls
 
@@ -44,7 +48,7 @@ For questions or requests about this policy, use [GeoAlign support](https://gith
 
 ### GeoAlign 隐私政策
 
-适用版本 1.0.0，更新于 2026 年 12 月 22 日。
+适用版本 1.1.2，更新于 2026 年 12 月 23 日。
 
 GeoAlign 用于控制网站通过浏览器定位接口获得的位置，无需注册账号。扩展没有开发者运营的数据采集服务器，不接入广告或使用统计服务。它不会改变网络路由或隐藏公网 IP。
 
@@ -58,6 +62,10 @@ GeoAlign 从页面加载开始就在受支持的网页及其内嵌框架中运�
 - **定位自测**使用全局策略。获得结果后，预览地图会加载附近的瓦片。启用真实位置时，地图服务可能由此推断你所在的区域。
 
 浏览器及操作系统的定位功能可能联系其自身的服务商。网站收到位置后，按该网站的隐私政策处理。
+
+### 时区与网页语言
+
+应用 IP 结果后，GeoAlign 使用服务商返回的时区，并在本机按出口国家码推断语言。这些值及手动设置会随固定地点保存在本地，包含在配置备份中。两项都可单独恢复浏览器默认值，无需额外查询 IP。网页可通过浏览器接口读取所选语言和时区。Chrome 按目标域名应用本地请求规则，将所选语言通过 Accept-Language 请求头发给匹配的 HTTP 和 HTTPS 目标，包括内嵌资源。对匹配的网页，Chrome 还会在本机通过 Server-Timing 响应字段附加所选时区、语言和专用 Worker 支持标记。页面脚本可以读取这些字段，字段不会把坐标、IP 地址或规则列表发给服务器。打开时区对照时，扩展在本地读取页面时区和 UTC 偏移，不会额外查询 IP。暂停时或对使用真实位置、模糊保护的目标不覆盖时区与语言。
 
 ### 本地保存与删除
 

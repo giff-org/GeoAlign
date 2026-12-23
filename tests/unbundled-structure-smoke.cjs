@@ -9,7 +9,7 @@ const contentFiles = fs
   .sort();
 
 assert.equal(manifest.content_scripts.length, 2, 'the manifest must keep its two content-script entries');
-assert.deepEqual(contentFiles, ['content.js', 'main-world.js']);
+assert.deepEqual(contentFiles, ['content.js', 'main-world.js', 'regional.js']);
 
 for (const file of ['js/content/content.js', 'js/content/main-world.js']) {
   const source = fs.readFileSync(file, 'utf8').trimStart();
@@ -20,6 +20,8 @@ const firstPartyFiles = [
   'js/common.js',
   'js/background.js',
   'js/background/main.js',
+  'js/background/language.js',
+  'js/content/regional.js',
   'js/content/content.js',
   'js/content/main-world.js',
   'js/self-test.js',
@@ -59,6 +61,7 @@ for (const file of [
   ...firstPartyFiles,
   'js/i18n.js',
   'js/ip-lookup.js',
+  'js/regional-test.html',
   'popup.html',
   'options.html',
   'ui/style.css',

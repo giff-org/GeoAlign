@@ -14,13 +14,15 @@ import {
   type Rule,
   type Tab,
 } from '@/lib/guard';
-import { Brand, Status, IP } from '@/components/shared';
+import { Brand, Status, IP, RegionalSummary } from '@/components/shared';
+import { TimeZoneCheck } from '@/components/TimeZoneCheck';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 function Popup({ tab }: { tab: Tab }) {
   const st = useSettings();
   const [domain, setDomain] = useState(tab.domain);
+  const [showZone, setShowZone] = useState(false);
   const [updated, setUpdated] = useState(false);
   if (!st) return null;
   const policy = Util.resolveEffectivePolicy(st, domain);
@@ -31,7 +33,7 @@ function Popup({ tab }: { tab: Tab }) {
     if (ok) setUpdated(true);
   }
   return (
-    <main className="w-[380px] p-4 space-y-3 bg-white">
+    <main className="p-4 space-y-3 bg-white">
       <div className="row">
         <Brand />
         <Button size="sm" variant="ghost" onClick={() => Browser.gui.showPage('options.html')}>
@@ -56,6 +58,12 @@ function Popup({ tab }: { tab: Tab }) {
       <div className="rounded-lg bg-zinc-50 p-3 space-y-2">
         {domain && <b className="block">{domain}</b>}
         <Status st={st} domain={domain} />
+        {domain && tab.tabId && (
+          <details onToggle={(event) => setShowZone(event.currentTarget.open)}>
+            <summary className="cursor-pointer text-xs font-medium">{t('zoneCheck')}</summary>
+            {showZone && <TimeZoneCheck st={st} domain={domain} tabId={tab.tabId} />}
+          </details>
+        )}
         {st.paused && (
           <Button
             onClick={async () => {
@@ -109,6 +117,7 @@ function Popup({ tab }: { tab: Tab }) {
             onClick={() => apply(profile('fixed', c.id))}
           >
             {c.name} <small>{coords(c)}</small>
+            <RegionalSummary point={c} />
           </button>
         ))}
       </div>
