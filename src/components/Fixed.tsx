@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, Copy, MapPin, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { change, coords, profile, providers, i18n, t, type CardPoint, type Point, type Settings } from '@/lib/guard';
 import { RegionalEditor } from './Regional';
 import { IP, RegionalSummary } from './shared';
@@ -37,22 +37,106 @@ export function Fixed({ st }: { st: Settings }) {
     }
   }
   return (
-    <div className="split">
+    <div className="grid gap-5 items-start md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
       <section className="panel">
+        <div className="space-y-1">
+          <h2>{t('fixedSetupTitle')}</h2>
+          <p>{t('fixedSetupHint')}</p>
+        </div>
+        <IP apply={pick} open disabled={!!editing} />
+        <div className="row flex-wrap">
+          <h2>{t('coordinates')}</h2>
+          <span className="tabular-nums">{coords(st.fixedPos)}</span>
+        </div>
+        {!editing && (
+          <form
+            className="flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await change('upsertFixedPositionBookmark', null, name, st.fixedPos)) {
+                setName('');
+                filter('');
+                show(t('locationSaved'));
+              }
+            }}
+          >
+            <Input
+              required
+              maxLength={80}
+              placeholder={t('newCardPlaceholder')}
+              aria-label={t('name')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Button>{t('saveAsCard')}</Button>
+          </form>
+        )}
+        <details>
+          <summary className="cursor-pointer font-medium">{t('manualCoordinates')}</summary>
+          <form
+            className="mt-3 grid gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              // Empty number inputs yield NaN, so neither blank field can silently become zero.
+              const form = event.currentTarget;
+              const lat = form.latitude.valueAsNumber;
+              const lng = form.longitude.valueAsNumber;
+              if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) return;
+              // Reapplying the same coordinates must not replace a profile with a bare point.
+              if (lat === st.fixedPos.latitude && lng === st.fixedPos.longitude) return;
+              pick({ latitude: lat, longitude: lng });
+            }}
+          >
+            <label>
+              {t('latitude')}
+              <Input name="latitude" type="number" required step="any" min={-90} max={90} />
+            </label>
+            <label>
+              {t('longitude')}
+              <Input name="longitude" type="number" required step="any" min={-180} max={180} />
+            </label>
+            <Button disabled={!!editing}>{t('applyFixed')}</Button>
+          </form>
+        </details>
+        <RegionalEditor
+          key={JSON.stringify([
+            st.activeBookmarkId,
+            st.fixedPos.latitude,
+            st.fixedPos.longitude,
+            st.fixedPos.ipProfile?.fetchedAt,
+          ])}
+          point={st.fixedPos}
+          id={st.activeBookmarkId}
+          name={st.savedFixedPositions.find((c) => c.id === st.activeBookmarkId)?.name}
+        />
+      </section>
+      <aside className="rounded-xl border bg-zinc-50/70 p-4 space-y-3 min-w-0">
         <div className="row">
-          <h2>{t('locationCardsTitle')}</h2>
+          <h2 className="text-sm font-semibold text-zinc-700">{t('locationCardsTitle')}</h2>
           <small>{st.savedFixedPositions.length}</small>
         </div>
-        <Input
-          type="search"
-          aria-label={t('search')}
-          placeholder={t('search')}
-          value={query}
-          onChange={(e) => filter(e.target.value)}
-        />
+        {st.savedFixedPositions.length > 0 && (
+          <Input
+            type="search"
+            className="bg-white"
+            aria-label={t('search')}
+            placeholder={t('search')}
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+          />
+        )}
         <TooltipProvider>
-          <div className="space-y-2 max-h-80 overflow-auto p-0.5">
-            {!cards.length && <p>{t(query ? 'noResults' : 'noSavedCardsYet')}</p>}
+          <div className="space-y-2 max-h-96 overflow-auto p-0.5">
+            {!cards.length &&
+              (query ? (
+                <p>{t('noResults')}</p>
+              ) : (
+                <div className="rounded-lg border border-dashed bg-white/80 p-4 text-center space-y-1.5">
+                  <MapPin className="mx-auto size-4 text-zinc-400" />
+                  <div className="text-sm font-medium text-zinc-700">{t('noSavedCardsEmptyTitle')}</div>
+                  <p className="text-xs">{t('noSavedCardsYet')}</p>
+                </div>
+              ))}
             {cards.map((card) => (
               <div className="flex flex-wrap items-center justify-end sm:flex-nowrap" key={card.id}>
                 <button
@@ -146,6 +230,7 @@ export function Fixed({ st }: { st: Settings }) {
           >
             <Input
               aria-label={t('name')}
+              className="bg-white"
               required
               maxLength={80}
               value={name}
@@ -165,75 +250,7 @@ export function Fixed({ st }: { st: Settings }) {
           </form>
         )}
         {notice && <small role="status">{notice}</small>}
-        <RegionalEditor
-          key={JSON.stringify([
-            st.activeBookmarkId,
-            st.fixedPos.latitude,
-            st.fixedPos.longitude,
-            st.fixedPos.ipProfile?.fetchedAt,
-          ])}
-          point={st.fixedPos}
-          id={st.activeBookmarkId}
-          name={st.savedFixedPositions.find((c) => c.id === st.activeBookmarkId)?.name}
-        />
-      </section>
-      <section className="panel">
-        <IP apply={pick} open disabled={!!editing} />
-        <div className="row flex-wrap">
-          <h2>{t('coordinates')}</h2>
-          <span className="tabular-nums">{coords(st.fixedPos)}</span>
-        </div>
-        {!editing && (
-          <form
-            className="flex gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (await change('upsertFixedPositionBookmark', null, name, st.fixedPos)) {
-                setName('');
-                filter('');
-                show(t('locationSaved'));
-              }
-            }}
-          >
-            <Input
-              required
-              maxLength={80}
-              placeholder={t('newCardPlaceholder')}
-              aria-label={t('name')}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Button>{t('saveAsCard')}</Button>
-          </form>
-        )}
-        <details>
-          <summary className="cursor-pointer font-medium">{t('manualCoordinates')}</summary>
-          <form
-            className="mt-3 grid gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              // Empty number inputs yield NaN, so neither blank field can silently become zero.
-              const form = event.currentTarget;
-              const lat = form.latitude.valueAsNumber;
-              const lng = form.longitude.valueAsNumber;
-              if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) return;
-              // Reapplying the same coordinates must not replace a profile with a bare point.
-              if (lat === st.fixedPos.latitude && lng === st.fixedPos.longitude) return;
-              pick({ latitude: lat, longitude: lng });
-            }}
-          >
-            <label>
-              {t('latitude')}
-              <Input name="latitude" type="number" required step="any" min={-90} max={90} />
-            </label>
-            <label>
-              {t('longitude')}
-              <Input name="longitude" type="number" required step="any" min={-180} max={180} />
-            </label>
-            <Button disabled={!!editing}>{t('applyFixed')}</Button>
-          </form>
-        </details>
-      </section>
+      </aside>
     </div>
   );
 }

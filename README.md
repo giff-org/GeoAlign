@@ -53,11 +53,11 @@ IP 定位通常只能估算到城市或区域，分流代理下查询服务与�
 
 每次推送到 `master` 或在 [Actions](https://github.com/giff-org/GeoAlign/actions/workflows/release.yml) 中手动运行 **GeoAlign packages**，测试通过后即可下载 `geoalign-packages` 构建产物。包含 Chromium 扩展 ZIP、Safari 临时扩展 ZIP、macOS 开发版应用 ZIP 和 `SHA256SUMS`。云端 macOS 应用使用临时签名，未公证，不包含个人开发证书。
 
-准备公开发布时，在已验证的主分支提交上创建并推送对应标签。例如，版本为 `1.1.3` 时运行以下命令。
+准备公开发布时，在已验证的主分支提交上创建并推送对应标签。例如，版本为 `1.2.0` 时运行以下命令。
 
 ```sh
-git tag -a v1.1.3 -m "GeoAlign 1.1.3"
-git push origin refs/tags/v1.1.3
+git tag -a v1.2.0 -m "GeoAlign 1.2.0"
+git push origin refs/tags/v1.2.0
 ```
 
 只有推送版本标签才会自动创建 [GitHub Release](https://github.com/giff-org/GeoAlign/releases)。标签必须与 manifest、package.json 和锁文件的版本一致。发布前会重新构建、运行测试并核对校验和。此流程不提交浏览器商店审核。
@@ -66,8 +66,8 @@ git push origin refs/tags/v1.1.3
 
 使用 macOS 15.4 及以上和 Safari 18.4 及以上。已在 macOS 27.3 的系统 WebKit 中测试。Safari 与 Chrome 使用独立存储，如需迁移地点和规则，可在原浏览器导出 JSON，再在 Safari 控制台导入。
 
-- **本机签名应用**：打开 `releases/GeoAlign-1.1.3-macOS/GeoAlign.app`，点击「打开 Safari 扩展设置」，启用 GeoAlign，并允许它访问需要定位控制的网站。请保留应用。应用归档为 `releases/GeoAlign-1.1.3-macOS.zip`。Apple Development 签名适用于开发测试，未作 Developer ID 公证或 App Store 发布。
-- **临时加载**：在「Safari 浏览器 → 设置 → 高级」中显示网页开发者功能，进入「开发者 → 添加临时扩展」，选择 `releases/geoalign-1.1.3-safari.zip`。按 [Apple 的说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，临时扩展会在退出 Safari 或 24 小时后移除。避免与应用内嵌的扩展同时启用。
+- **本机签名应用**：打开 `releases/GeoAlign-1.2.0-macOS/GeoAlign.app`，点击「打开 Safari 扩展设置」，启用 GeoAlign，并允许它访问需要定位控制的网站。请保留应用。应用归档为 `releases/GeoAlign-1.2.0-macOS.zip`。Apple Development 签名适用于开发测试，未作 Developer ID 公证或 App Store 发布。
+- **临时加载**：在「Safari 浏览器 → 设置 → 高级」中显示网页开发者功能，进入「开发者 → 添加临时扩展」，选择 `releases/geoalign-1.2.0-safari.zip`。按 [Apple 的说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，临时扩展会在退出 Safari 或 24 小时后移除。避免与应用内嵌的扩展同时启用。
 
 在安装了完整 Xcode 的 Mac 上执行 `npm ci`，再运行以下命令。默认使用本地临时签名。如需使用已有 Apple Development 证书，构建前将 `GEOALIGN_SIGN_IDENTITY` 设为本机签名证书的 SHA-1 标识，将 `GEOALIGN_TEAM` 设为团队 ID。构建不会申请新证书或上传 Apple。
 
@@ -87,7 +87,7 @@ npm ci
 npm run build
 ```
 
-在 Chrome 打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `releases/geoalign-1.1.3/`。构建也会生成同名 ZIP，使用压缩包时先解压，再选择包含 `manifest.json` 的目录。
+在 Chrome 打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `releases/geoalign-1.2.0/`。构建也会生成同名 ZIP，使用压缩包时先解压，再选择包含 `manifest.json` 的目录。
 
 如果已安装上游版本，建议先停用它，避免两个扩展同时处理定位请求。切换安装目录前，可在支持备份的版本中打开 **设置与原理 → 导出配置 JSON**，安装后再导入。
 

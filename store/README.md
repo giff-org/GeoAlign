@@ -1,6 +1,6 @@
-# GeoAlign 1.1.3 · Chrome 应用商店送审材料
+# GeoAlign 1.2.0 · Chrome 应用商店送审材料
 
-本目录供发布者填写后台使用。不要把材料合集当作扩展程序上传。扩展包为项目根目录下的 `releases/geoalign-1.1.3.zip`。
+本目录供发布者填写后台使用。不要把材料合集当作扩展程序上传。扩展包为项目根目录下的 `releases/geoalign-1.2.0.zip`。
 
 ## Store listing
 
@@ -11,7 +11,7 @@
 | Description | 默认英语粘贴 [英文介绍](listing.en.txt)，切换至简体中文后粘贴[中文介绍](listing.zh-CN.txt) |
 | Category | 建议沿用 Developer Tools，重点展示网站定位测试和单站控制 |
 | Store icon | [128 × 128 透明 PNG](assets/geoalign-icon-128.png)，与扩展安装图标一致 |
-| Global screenshots | [1280 × 800 英文工作台](assets/geoalign-workspace-1280x800.png)，24 位 RGB PNG。**旧截图待替换，含已移除的地图，请勿用于新版提交** |
+| Global screenshots | [1280 × 800 英文工作台](assets/geoalign-workspace-1280x800.png)，24 位 RGB PNG（已更新为 1.2.0 工作台实拍，无第三方地图） |
 | Homepage URL | https://github.com/giff-org/GeoAlign |
 | Support URL | https://github.com/giff-org/GeoAlign/issues |
 | Official URL | 没有已验证的自有网站时留空 |
@@ -70,7 +70,7 @@ GeoAlign uses local Chrome rules to set the Accept-Language request header for H
 
 ### Data usage
 
-按当前 1.1.3 实现核对，以下是填写建议。提交前仍需发布者确认实际业务、扩展包和隐私政策一致。
+按当前 1.2.0 实现核对，以下是填写建议。提交前仍需发布者确认实际业务、扩展包和隐私政策一致。
 
 - 建议勾选 **Location**。扩展处理 IP、地区、浏览器定位、选定和模糊坐标。IP 服务商能看到出口 IP。
 - 建议勾选 **Web history**。按域名匹配规则，日志记录请求定位的域名和时间。即使仅在本地处理，也应披露。没有采集完整浏览历史。

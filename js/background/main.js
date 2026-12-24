@@ -315,23 +315,111 @@
     });
   });
 
+  Browser.rpc.register('setRuleMode', function (mode) {
+    return mutateStorage(function (st) {
+      if (!Util.VALID_RULE_MODES.includes(mode)) return { error: 'selectedInvalid' };
+      st.ruleMode = mode;
+      return { ok: true, ruleMode: st.ruleMode };
+    });
+  });
+
+  function listKeyFor(listType) {
+    if (listType === 'blacklist') return 'blacklistPatterns';
+    if (listType === 'whitelist') return 'whitelistPatterns';
+    return null;
+  }
+
+  function formatStoragePatternList(st, listType) {
+    const key = listKeyFor(listType);
+    if (!key) return [];
+    const raw = Array.isArray(st[key])
+      ? st[key]
+      : listType === 'blacklist'
+        ? Util.DEFAULT_BLACKLIST_PATTERNS.slice()
+        : [];
+    const formatted = Util.formatPatternList(raw);
+    st[key] = formatted;
+    return formatted;
+  }
+
+  function formatDomainRules(st) {
+    const merged = Util.getMergedDomainRules(st);
+    const domainRules = {};
+    const domainLevel = {};
+    for (const [rawKey, rule] of Object.entries(merged)) {
+      const key = Util.normalizePattern(rawKey);
+      if (!key || !rule || VALID_MODES.indexOf(rule.mode) < 0) continue;
+      domainRules[key] = Object.assign({}, rule, { mode: rule.mode });
+      domainLevel[key] = rule.mode;
+    }
+    st.domainRules = domainRules;
+    st.domainLevel = domainLevel;
+    return domainRules;
+  }
+
+  Browser.rpc.register('addFilterPattern', function (listType, rawPattern) {
+    return mutateStorage(function (st) {
+      const key = listKeyFor(listType);
+      if (!key) return { error: 'selectedInvalid' };
+      const pattern = Util.normalizePattern(rawPattern);
+      if (!pattern) return { error: 'invalidPattern' };
+      const list = formatStoragePatternList(st, listType);
+      if (list.includes(pattern)) return { error: 'duplicatePattern' };
+      st[key] = Util.formatPatternList(list.concat(pattern));
+      return { ok: true, added: true, pattern, patterns: st[key] };
+    });
+  });
+
+  Browser.rpc.register('removeFilterPattern', function (listType, rawPattern) {
+    return mutateStorage(function (st) {
+      const key = listKeyFor(listType);
+      if (!key) return { error: 'selectedInvalid' };
+      const list = formatStoragePatternList(st, listType);
+      const normalized = Util.normalizePattern(rawPattern);
+      const exists = list.some(function (item) {
+        return item === rawPattern || (normalized && item === normalized);
+      });
+      if (!exists) return { ok: true, removed: false, patterns: list };
+      st[key] = Util.formatPatternList(
+        list.filter(function (item) {
+          return item !== rawPattern && (!normalized || item !== normalized);
+        }),
+      );
+      return { ok: true, removed: true, patterns: st[key] };
+    });
+  });
+
+  Browser.rpc.register('clearFilterPatterns', function (listType) {
+    return mutateStorage(function (st) {
+      const key = listKeyFor(listType);
+      if (!key) return { error: 'selectedInvalid' };
+      st[key] = [];
+      return { ok: true, patterns: [] };
+    });
+  });
+
+  Browser.rpc.register('resetDefaultBlacklist', function () {
+    return mutateStorage(function (st) {
+      const existing = formatStoragePatternList(st, 'blacklist');
+      st.blacklistPatterns = Util.formatPatternList(existing.concat(Util.DEFAULT_BLACKLIST_PATTERNS));
+      return { ok: true, patterns: st.blacklistPatterns };
+    });
+  });
+
   Browser.rpc.register('setDomainRule', function (rawDomain, rule) {
     return mutateStorage(function (st) {
-      const domain = Util.normalizeDomain(rawDomain);
+      const domain = Util.normalizePattern(rawDomain);
       if (!domain) return { error: 'invalidDomain' };
 
-      st.domainLevel = st.domainLevel || {};
-      st.domainRules = st.domainRules || {};
+      formatDomainRules(st);
       st.savedFixedPositions = Array.isArray(st.savedFixedPositions) ? st.savedFixedPositions : [];
 
       if (!rule || rule.mode === 'inherit') {
+        const existed = Object.hasOwn(st.domainRules, domain) || Object.hasOwn(st.domainLevel, domain);
         delete st.domainRules[domain];
         delete st.domainLevel[domain];
-        if (rawDomain && rawDomain !== domain) {
-          delete st.domainRules[rawDomain];
-          delete st.domainLevel[rawDomain];
-        }
-        return { ok: true, domain: domain, rule: null, domainRules: Util.getMergedDomainRules(st) };
+        formatDomainRules(st);
+        return { ok: true, removed: existed, domain: domain, rule: null, domainRules: Util.getMergedDomainRules(st) };
       }
 
       if (VALID_MODES.indexOf(rule.mode) < 0) return { error: 'selectedInvalid' };
@@ -381,30 +469,25 @@
         };
       }
 
-      if (rawDomain && rawDomain !== domain) {
-        delete st.domainRules[rawDomain];
-        delete st.domainLevel[rawDomain];
-      }
       st.domainRules[domain] = storedRule;
       st.domainLevel[domain] = storedRule.mode;
+      formatDomainRules(st);
       return { ok: true, domain: domain, rule: storedRule, domainRules: Util.getMergedDomainRules(st) };
     });
   });
 
   Browser.rpc.register('removeDomainRule', function (rawDomain) {
     return mutateStorage(function (st) {
-      const domain = Util.normalizeDomain(rawDomain);
-      st.domainLevel = st.domainLevel || {};
-      st.domainRules = st.domainRules || {};
-      if (domain) {
-        delete st.domainRules[domain];
-        delete st.domainLevel[domain];
+      const domain = Util.normalizePattern(rawDomain);
+      formatDomainRules(st);
+      const existed = !!(domain && (Object.hasOwn(st.domainRules, domain) || Object.hasOwn(st.domainLevel, domain)));
+      if (!existed) {
+        return { ok: true, removed: false, domainRules: Util.getMergedDomainRules(st) };
       }
-      if (rawDomain) {
-        delete st.domainRules[rawDomain];
-        delete st.domainLevel[rawDomain];
-      }
-      return { ok: true, domainRules: Util.getMergedDomainRules(st) };
+      delete st.domainRules[domain];
+      delete st.domainLevel[domain];
+      formatDomainRules(st);
+      return { ok: true, removed: true, domainRules: Util.getMergedDomainRules(st) };
     });
   });
 
@@ -425,6 +508,9 @@
       config: {
         language: st.language || 'auto',
         defaultLevel: VALID_MODES.indexOf(st.defaultLevel) > -1 ? st.defaultLevel : 'medium',
+        ruleMode: Util.VALID_RULE_MODES.includes(st.ruleMode) ? st.ruleMode : 'global',
+        blacklistPatterns: Array.isArray(st.blacklistPatterns) ? st.blacklistPatterns : Util.DEFAULT_BLACKLIST_PATTERNS.slice(),
+        whitelistPatterns: Array.isArray(st.whitelistPatterns) ? st.whitelistPatterns : [],
         activeBookmarkId: st.activeBookmarkId || null,
         fixedPos: profilePosition(st.fixedPos) || { latitude: 35.6895, longitude: 139.6917 },
         fixedPosNoAPI: !!st.fixedPosNoAPI,
@@ -447,6 +533,26 @@
           typeof data.fixedPosNoAPI !== 'boolean' || typeof data.updateAccuracy !== 'boolean' ||
           !Array.isArray(data.savedFixedPositions) || !data.domainRules ||
           typeof data.domainRules !== 'object' || Array.isArray(data.domainRules)) return invalid;
+
+      const ruleMode = data.ruleMode === undefined ? 'global' : data.ruleMode;
+      if (!Util.VALID_RULE_MODES.includes(ruleMode)) return invalid;
+
+      function parsePatternList(rawList, fallback) {
+        if (rawList === undefined) return fallback;
+        if (!Array.isArray(rawList)) return null;
+        const out = [];
+        for (const item of rawList) {
+          if (typeof item !== 'string') return null;
+          const normalized = Util.normalizePattern(item);
+          if (!normalized) return null;
+          if (!out.includes(normalized)) out.push(normalized);
+        }
+        return out;
+      }
+
+      const blacklistPatterns = parsePatternList(data.blacklistPatterns, Util.DEFAULT_BLACKLIST_PATTERNS.slice());
+      const whitelistPatterns = parsePatternList(data.whitelistPatterns, []);
+      if (!blacklistPatterns || !whitelistPatterns) return invalid;
 
       const levels = {};
       for (const level of ['low', 'medium', 'high']) {
@@ -472,7 +578,7 @@
       const domainRules = {};
       const domainLevel = {};
       for (const [raw, rule] of Object.entries(data.domainRules)) {
-        const host = Util.normalizeDomain(raw);
+        const host = Util.normalizePattern(raw);
         if (!host || Object.hasOwn(domainRules, host) || !VALID_MODES.includes(rule?.mode)) return invalid;
         const next = { mode: rule.mode };
         if (rule.mode === 'fixed') {
@@ -492,6 +598,7 @@
 
       Object.assign(st, {
         language: data.language, defaultLevel: data.defaultLevel,
+        ruleMode, blacklistPatterns, whitelistPatterns,
         fixedPosNoAPI: data.fixedPosNoAPI, updateAccuracy: data.updateAccuracy,
         activeBookmarkId: data.activeBookmarkId ?? null,
         fixedPos: profilePosition(cards.get(data.activeBookmarkId) || data.fixedPos),
@@ -567,7 +674,7 @@
     return mutateStorage(function (st) {
       st.domainLevel = st.domainLevel || {};
       st.domainRules = st.domainRules || {};
-      const normalized = Util.normalizeDomain(domain) || domain;
+      const normalized = Util.normalizePattern(domain) || domain;
       if (level == st.defaultLevel) {
         delete st.domainLevel[domain];
         delete st.domainLevel[normalized];

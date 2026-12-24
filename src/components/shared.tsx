@@ -3,7 +3,7 @@ import { Globe2, ShieldCheck, ShieldOff } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Util, providers, t, i18n, change, coords, rpc, output, type Point, type Settings } from '@/lib/guard';
+import { Util, providers, t, i18n, change, coords, rpc, output, patternKindName, type Point, type Settings } from '@/lib/guard';
 import '@/styles/globals.css';
 
 export function Choice({
@@ -49,9 +49,36 @@ export function RegionalSummary({ point }: { point: Point }) {
   ) : null;
 }
 
+export function PatternKindBadge({ pattern }: { pattern: string }) {
+  const kind = Util.classifyPattern(pattern);
+  return (
+    <Badge variant="secondary" className="shrink-0 font-normal text-[11px] px-1.5 py-0">
+      {patternKindName(kind)}
+    </Badge>
+  );
+}
+
 export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
   const p = Util.resolveEffectivePolicy(st, domain);
   const Icon = p.isProtected ? ShieldCheck : ShieldOff;
+  const statusKey = st.paused
+    ? 'statusPaused'
+    : p.bypassedByMode === 'blacklist'
+      ? 'statusBlacklistBypassed'
+      : p.bypassedByMode === 'whitelist'
+        ? 'statusWhitelistBypassed'
+        : p.isProtected
+          ? 'statusActive'
+          : domain && p.matchedDomain
+            ? 'statusWhitelist'
+            : 'statusRealExposed';
+  const scopeLabel = domain
+    ? p.bypassedByMode === 'blacklist'
+      ? p.matchedFilterPattern
+      : p.bypassedByMode === 'whitelist'
+        ? t('ruleModeWhitelist')
+        : p.matchedDomain || p.matchedFilterPattern || t('statusGlobalBadge')
+    : t('scopeGlobal');
   return (
     <div aria-live="polite" className="min-w-0 space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
@@ -63,17 +90,9 @@ export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
           }
         >
           <Icon className="mr-1 size-4" />
-          {t(
-            st.paused
-              ? 'statusPaused'
-              : p.isProtected
-                ? 'statusActive'
-                : domain && p.matchedDomain
-                  ? 'statusWhitelist'
-                  : 'statusRealExposed',
-          )}
+          {t(statusKey)}
         </Badge>
-        <small>{domain ? p.matchedDomain || t('statusGlobalBadge') : t('scopeGlobal')}</small>
+        <small>{scopeLabel}</small>
       </div>
       <strong className="block text-lg tracking-tight tabular-nums">{output(st, p)}</strong>
       {p.effectiveMode === 'fixed' && <RegionalSummary point={{ ...p.fixedPos, regional: p.regional }} />}

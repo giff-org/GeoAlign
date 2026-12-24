@@ -1,6 +1,6 @@
 # GeoAlign Privacy Policy
 
-[简体中文](#简体中文) · Version 1.1.3 · Last updated December 23, 2026
+[简体中文](#简体中文) · Version 1.2.0 · Last updated December 24, 2026
 
 GeoAlign lets you choose the location a website receives through the browser’s Geolocation API. It runs without an account. The extension has no developer-operated data collection server, advertising SDK or usage analytics. It does not change your network route or conceal your public IP.
 
@@ -47,7 +47,7 @@ For questions or requests about this policy, use [GeoAlign support](https://gith
 
 ### GeoAlign 隐私政策
 
-适用版本 1.1.3，更新于 2026 年 12 月 23 日。
+适用版本 1.2.0，更新于 2026 年 12 月 24 日。
 
 GeoAlign 用于控制网站通过浏览器定位接口获得的位置，无需注册账号。扩展没有开发者运营的数据采集服务器，不接入广告或使用统计服务。它不会改变网络路由或隐藏公网 IP。
 

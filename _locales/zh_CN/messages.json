@@ -210,7 +210,7 @@
     "message": "更新精度"
   },
   "invalidDomain": {
-    "message": "请输入有效的网站域名（例如：example.com）。"
+    "message": "请输入有效的域名、IP、CIDR 网段、* 通配符或 /正则/。"
   },
   "invalidConfigFile": {
     "message": "配置文件格式无效。"
@@ -318,7 +318,7 @@
     "message": "为不同网站单独指定真实位置白名单、专属地点卡片或模糊档位；未列出的网站自动跟随全局默认配置。"
   },
   "domainInputPlaceholder": {
-    "message": "输入域名或网址（例如：my-site.dev 或 map.baidu.com）"
+    "message": "输入域名、IP、CIDR、通配符或正则（如 *.example.com、192.168.0.0/16、/^10\\./）"
   },
   "addSiteRule": {
     "message": "添加规则"
@@ -378,7 +378,7 @@
     "message": "已复制坐标"
   },
   "wildcardHelp": {
-    "message": "*.example.com 仅匹配子域名，精确规则优先。"
+    "message": "支持域名、IP、CIDR 网段、* 通配符（*.example.com 仅匹配子域名）和 /正则/，精确规则优先。"
   },
   "wildcardApplied": {
     "message": "继承自 $1，可在工作台管理此规则。"
@@ -535,5 +535,221 @@
   },
   "longitude": {
     "message": "经度"
+  },
+  "ruleModeTitle": {
+    "message": "生效模式"
+  },
+  "ruleModeDesc": {
+    "message": "决定哪些网站执行 GeoAlign 的定位与时区语言规则。"
+  },
+  "ruleModeGlobal": {
+    "message": "全局模式"
+  },
+  "ruleModeGlobalShort": {
+    "message": "全局"
+  },
+  "ruleModeGlobalDesc": {
+    "message": "开启后所有网站均执行插件规则，可配合单站规则单独覆盖。"
+  },
+  "ruleModeBlacklist": {
+    "message": "黑名单模式"
+  },
+  "ruleModeBlacklistShort": {
+    "message": "黑名单"
+  },
+  "ruleModeBlacklistDesc": {
+    "message": "仅黑名单内的域名或 IP 不执行插件规则，其余网站正常生效；默认跳过常见局域网及 127 回环地址。"
+  },
+  "ruleModeWhitelist": {
+    "message": "白名单模式"
+  },
+  "ruleModeWhitelistShort": {
+    "message": "白名单"
+  },
+  "ruleModeWhitelistDesc": {
+    "message": "仅白名单内的域名或 IP 执行插件规则，未匹配网站保持浏览器真实位置与默认环境。"
+  },
+  "blacklistTitle": {
+    "message": "黑名单（不应用规则）"
+  },
+  "blacklistDesc": {
+    "message": "匹配以下规则的网站将跳过 GeoAlign，直接使用真实位置与浏览器默认时区语言。"
+  },
+  "whitelistTitle": {
+    "message": "白名单（仅对以下网站生效）"
+  },
+  "whitelistDesc": {
+    "message": "只有匹配以下规则的网站才会执行 GeoAlign 策略，其余网站均不生效。"
+  },
+  "patternSyntaxHelp": {
+    "message": "支持域名、IP、CIDR 网段（192.168.0.0/16、fc00::/7）、通配符（*.example.com、127.*、*google*）及正则（/^192\\.168\\.\\d+\\.\\d+$/）。"
+  },
+  "patternInputPlaceholder": {
+    "message": "输入域名、IP、网段、通配符或正则（如 192.168.0.0/16、*.local、/^10\\./）"
+  },
+  "addPattern": {
+    "message": "添加"
+  },
+  "resetDefaultBlacklist": {
+    "message": "恢复默认局域网规则"
+  },
+  "clearList": {
+    "message": "清空名单"
+  },
+  "clearBlacklistConfirm": {
+    "message": "确定清空黑名单中的所有规则吗？清空后所有网站都会执行插件规则。"
+  },
+  "clearWhitelistConfirm": {
+    "message": "确定清空白名单中的所有规则吗？清空后将没有任何网站执行插件规则。"
+  },
+  "noBlacklistYet": {
+    "message": "黑名单为空，当前所有网站都会执行插件规则。可点击「恢复默认局域网规则」重新添加常见内网地址。"
+  },
+  "noWhitelistYet": {
+    "message": "白名单为空，当前没有任何网站执行插件规则。请在上方添加需要生效的域名、IP、通配符或正则。"
+  },
+  "patternSearchPlaceholder": {
+    "message": "搜索规则或输入域名/IP 实时测试匹配（如 192.168.1.5）"
+  },
+  "patternMatchesTest": {
+    "message": "匹配"
+  },
+  "patternTypeDomain": {
+    "message": "域名"
+  },
+  "patternTypeIp": {
+    "message": "IP"
+  },
+  "patternTypeCidr": {
+    "message": "CIDR"
+  },
+  "patternTypeWildcard": {
+    "message": "通配符"
+  },
+  "patternTypeRegex": {
+    "message": "正则"
+  },
+  "invalidPattern": {
+    "message": "请输入有效的域名、IP、CIDR 网段、* 通配符或 /正则/。"
+  },
+  "duplicatePattern": {
+    "message": "该规则已在名单中。"
+  },
+  "statusBlacklistBypassed": {
+    "message": "黑名单跳过"
+  },
+  "statusWhitelistBypassed": {
+    "message": "未在白名单"
+  },
+  "matchedBlacklistRule": {
+    "message": "已匹配黑名单规则：$1"
+  },
+  "matchedWhitelistRule": {
+    "message": "已匹配白名单规则：$1"
+  },
+  "notInWhitelistHint": {
+    "message": "当前为白名单模式，此网站未匹配白名单规则，插件不生效。"
+  },
+  "addToBlacklistAction": {
+    "message": "加入黑名单（此站不生效）"
+  },
+  "removeFromBlacklistAction": {
+    "message": "从黑名单移除（恢复生效）"
+  },
+  "addToWhitelistAction": {
+    "message": "加入白名单（对此站生效）"
+  },
+  "removeFromWhitelistAction": {
+    "message": "移出白名单（停止生效）"
+  },
+  "manageRulesInWorkspace": {
+    "message": "可在控制台管理此名单规则。"
+  },
+  "rulePatternCount": {
+    "message": "$1 条规则"
+  },
+  "quickAddToBlacklist": {
+    "message": "快捷加入黑名单（不生效）"
+  },
+  "quickAddToWhitelist": {
+    "message": "快捷加入白名单（生效）"
+  },
+  "matchedRulesTitle": {
+    "message": "当前命中的名单规则"
+  },
+  "removeRuleBtn": {
+    "message": "移除"
+  },
+  "addRuleBtn": {
+    "message": "加入"
+  },
+  "customPatternSummary": {
+    "message": "自定义添加规则（支持 * / 网段 / 正则）"
+  },
+  "openRulesListBtn": {
+    "message": "管理全部名单规则"
+  },
+  "quickStartTitle": {
+    "message": "首次使用？3 步快速完成配置"
+  },
+  "quickStartDesc": {
+    "message": "先选定位方式，再决定对哪些网站生效，最后点自测即可确认效果。"
+  },
+  "quickStartDismiss": {
+    "message": "收起引导"
+  },
+  "quickStartReopen": {
+    "message": "新手引导"
+  },
+  "quickStartStep1Title": {
+    "message": "选择定位方式"
+  },
+  "quickStartStep1Desc": {
+    "message": "代理 / VPN 用户推荐用出口 IP 设为固定坐标；日常防追踪可直接保持模糊保护。"
+  },
+  "quickStartUseIp": {
+    "message": "按出口 IP / 城市定位"
+  },
+  "quickStartUseFuzzy": {
+    "message": "保持模糊偏移"
+  },
+  "quickStartStep2Title": {
+    "message": "决定哪些网站生效"
+  },
+  "quickStartStep2Desc": {
+    "message": "默认对全部网站生效；想跳过局域网和 127 本地开发地址，可一键切换黑名单模式。"
+  },
+  "quickStartUseBlacklist": {
+    "message": "切到黑名单（跳过局域网）"
+  },
+  "quickStartOpenRules": {
+    "message": "管理名单与规则"
+  },
+  "quickStartStep3Title": {
+    "message": "验证效果与日常切换"
+  },
+  "quickStartStep3Desc": {
+    "message": "在本页即可离线实测坐标与时区；平时浏览网页时，点工具栏图标就能一键把当前网站加入或移出名单。"
+  },
+  "quickStartTestNow": {
+    "message": "立即测试效果"
+  },
+  "locationStrategyTitle": {
+    "message": "定位方式"
+  },
+  "locationStrategyDesc": {
+    "message": "决定网站读取浏览器位置时收到的结果；选择后可在下方配置具体地点、时区或模糊半径。"
+  },
+  "scopeModePrefix": {
+    "message": "生效范围"
+  },
+  "fixedSetupTitle": {
+    "message": "获取或设置坐标"
+  },
+  "fixedSetupHint": {
+    "message": "先查询当前出口 IP 或手动填写经纬度，再命名保存为地点卡片，日后切换无需重复查 IP。"
+  },
+  "noSavedCardsEmptyTitle": {
+    "message": "还没有地点卡片"
   }
 }

@@ -312,7 +312,13 @@ async function simulateContentGeolocation(
   assert.equal(policy('x.a.example.com').effectiveMode, 'high');
   await send('setPaused', [true]);
   assert.equal(policy('x.a.example.com').effectiveMode, 'real');
-  assert.equal((await send('setDomainRule', ['*example.com', { mode: 'real' }])).error, 'invalidDomain');
+  assert.equal((await send('setDomainRule', ['*example.com', { mode: 'real' }])).ok, true);
+  assert.equal(policy('myexample.com').configuredMode, 'real');
+  await send('removeDomainRule', ['*example.com']);
+  assert.equal((await send('setDomainRule', ['bad host.com', { mode: 'real' }])).error, 'invalidDomain');
+  assert.equal((await send('setDomainRule', ['/[unclosed/', { mode: 'real' }])).error, 'invalidDomain');
+  assert.equal((await send('setDomainRule', ['999.1.1.1/24', { mode: 'real' }])).error, 'invalidDomain');
+  assert.equal((await send('setDomainRule', ['*', { mode: 'real' }])).error, 'invalidDomain');
   assert.equal((await send('importConfig', [{ domainRules: [] }])).error, 'invalidConfigFile');
   assert.equal(policy('x.a.example.com').configuredMode, 'high');
 

@@ -23,65 +23,115 @@
   function rulesFor(st) {
     if (st.paused) return [];
     const rules = [];
-    function add(domain, { locale, timeZone }) {
-      const wildcard = domain.startsWith('*.');
-      const host = wildcard ? domain.slice(2) : domain;
-      const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regexFilter = domain ? '^https?://' + (wildcard ? '([^./:]+\\.)+' : '') + escaped + '/' : '^https?://';
-      const priority = !domain ? 2 : wildcard ? 4 + 2 * host.split('.').length : 2000;
-      function rule(rank, resourceTypes, action, conditions = {}) {
-        rules.push({
-          id: rules.length + 1,
-          priority: rank,
-          condition: { resourceTypes, regexFilter, ...conditions },
-          action,
-        });
-      }
+    const ruleMode = Util.VALID_RULE_MODES.includes(st.ruleMode) ? st.ruleMode : 'global';
 
+    function pushRule(rank, resourceTypes, action, filter, extraConditions = {}) {
+      const condition = { resourceTypes, regexFilter: filter.regexFilter, ...extraConditions };
+      if (filter.isUrlFilterCaseSensitive === false) condition.isUrlFilterCaseSensitive = false;
+      rules.push({
+        id: rules.length + 1,
+        priority: rank,
+        condition,
+        action,
+      });
+    }
+
+    function add(filter, priority, { locale, timeZone }, suppressInherited) {
       // A more specific policy must also suppress inherited fields that it leaves native.
       for (const types of groups) {
-        if (domain) rule(priority - 1, types, { type: 'allow' });
+        if (suppressInherited) pushRule(priority - 1, types, { type: 'allow' }, filter);
         if (locale) {
-          rule(priority, types, {
-            type: 'modifyHeaders',
-            requestHeaders: [{ header: 'Accept-Language', operation: 'set', value: locale }],
-          });
+          pushRule(
+            priority,
+            types,
+            {
+              type: 'modifyHeaders',
+              requestHeaders: [{ header: 'Accept-Language', operation: 'set', value: locale }],
+            },
+            filter,
+          );
         }
       }
       // Safari does not expose these local response additions in navigation timing.
       // Its isolated script pushes the saved policy through the existing event bridge.
       if (webkit) return;
       if (locale || timeZone) {
-        rule(
+        pushRule(
           priority,
           documents,
           {
             type: 'modifyHeaders',
             responseHeaders: [{ header: 'Server-Timing', operation: 'append', value: 'geoalign_worker' }],
           },
+          filter,
           { excludedResponseHeaders: [{ header: 'Content-Security-Policy' }] },
         );
         // Only document responses get the local bootstrap value. Appending preserves
         // the origin's timing entries. No IP address, coordinates or rule list is included.
-        rule(priority, documents, {
-          type: 'modifyHeaders',
-          responseHeaders: [
-            {
-              header: 'Server-Timing',
-              operation: 'append',
-              value: 'geoalign_region;desc="' + (timeZone || '') + '|' + (locale || '') + '"',
-            },
-          ],
-        });
+        pushRule(
+          priority,
+          documents,
+          {
+            type: 'modifyHeaders',
+            responseHeaders: [
+              {
+                header: 'Server-Timing',
+                operation: 'append',
+                value: 'geoalign_region;desc="' + (timeZone || '') + '|' + (locale || '') + '"',
+              },
+            ],
+          },
+          filter,
+        );
       }
     }
 
     const global = Util.resolveEffectivePolicy(st, '').regional;
-    add('', global);
-    const domains = Object.keys(Util.getMergedDomainRules(st)).sort();
-    const values = domains.map((domain) => Util.resolveEffectivePolicy(st, domain).regional);
-    if (!rules.length && !values.some(({ locale, timeZone }) => locale || (!webkit && timeZone))) return [];
-    domains.forEach((domain, index) => add(domain, values[index]));
+    const merged = Util.getMergedDomainRules(st);
+    const domains = Object.keys(merged).sort();
+    const values = domains.map((domain) => Util.resolveRuleRegional(st, merged[domain]));
+    const hasRegional = ({ locale, timeZone }) => !!(locale || (!webkit && timeZone));
+    const anyRegional = hasRegional(global) || values.some(hasRegional);
+    if (!anyRegional) return [];
+
+    if (ruleMode === 'whitelist') {
+      const whitelist = Array.isArray(st.whitelistPatterns) ? st.whitelistPatterns : [];
+      if (!whitelist.length) return [];
+      whitelist.forEach((pattern) => {
+        const filter = Util.patternToDnrFilter(pattern);
+        if (!filter) return;
+        const target = Util.parseTarget(pattern);
+        const regional = target ? Util.resolveEffectivePolicy(st, pattern).regional : global;
+        if (hasRegional(regional)) add(filter, 10, regional, false);
+      });
+      domains.forEach((domain, index) => {
+        const filter = Util.patternToDnrFilter(domain);
+        if (!filter) return;
+        const target = Util.parseTarget(domain);
+        const covered = target ? !!Util.findMatchingPattern(whitelist, target) : whitelist.includes(domain);
+        if (!covered) return;
+        add(filter, Util.patternSpecificity(domain), values[index], true);
+      });
+      return rules;
+    }
+
+    add({ regexFilter: '^https?://' }, 2, global, false);
+    domains.forEach((domain, index) => {
+      const filter = Util.patternToDnrFilter(domain);
+      if (!filter) return;
+      add(filter, Util.patternSpecificity(domain), values[index], true);
+    });
+
+    if (ruleMode === 'blacklist') {
+      const blacklist = Array.isArray(st.blacklistPatterns) ? st.blacklistPatterns : Util.DEFAULT_BLACKLIST_PATTERNS;
+      blacklist.forEach((pattern) => {
+        const filter = Util.patternToDnrFilter(pattern);
+        if (!filter) return;
+        for (const types of groups) {
+          pushRule(5000, types, { type: 'allow' }, filter);
+        }
+      });
+    }
     return rules;
   }
 

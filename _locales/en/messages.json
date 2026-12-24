@@ -210,7 +210,7 @@
     "message": "Update accuracy"
   },
   "invalidDomain": {
-    "message": "Enter a valid website domain (for example: example.com)."
+    "message": "Enter a valid domain, IP, CIDR range, * wildcard, or /regex/."
   },
   "invalidConfigFile": {
     "message": "Invalid configuration file."
@@ -318,7 +318,7 @@
     "message": "Assign specific websites to your real-location whitelist, a dedicated location card, or a custom fuzzy level. Unlisted websites follow your Global Default."
   },
   "domainInputPlaceholder": {
-    "message": "Domain or URL (e.g. my-site.dev or map.baidu.com)"
+    "message": "Domain, IP, CIDR, wildcard or regex (e.g. *.example.com, 192.168.0.0/16, /^10\\./)"
   },
   "addSiteRule": {
     "message": "Add Rule"
@@ -378,7 +378,7 @@
     "message": "Coordinates copied"
   },
   "wildcardHelp": {
-    "message": "*.example.com matches subdomains only. Exact rules take priority."
+    "message": "Supports domains, IPs, CIDR ranges, * wildcards (*.example.com matches subdomains only), and /regex/. More specific rules take priority."
   },
   "wildcardApplied": {
     "message": "Inherited from $1. Manage this rule in the workspace."
@@ -535,5 +535,221 @@
   },
   "longitude": {
     "message": "Longitude"
+  },
+  "ruleModeTitle": {
+    "message": "Activation Mode"
+  },
+  "ruleModeDesc": {
+    "message": "Choose which websites execute GeoAlign’s location and regional rules."
+  },
+  "ruleModeGlobal": {
+    "message": "Global Mode"
+  },
+  "ruleModeGlobalShort": {
+    "message": "Global"
+  },
+  "ruleModeGlobalDesc": {
+    "message": "Apply plugin rules to all websites when enabled, with optional per-site overrides."
+  },
+  "ruleModeBlacklist": {
+    "message": "Blacklist Mode"
+  },
+  "ruleModeBlacklistShort": {
+    "message": "Blacklist"
+  },
+  "ruleModeBlacklistDesc": {
+    "message": "Skip listed domains and IPs while protecting all other sites. Common LAN and 127.0.0.0/8 addresses are excluded by default."
+  },
+  "ruleModeWhitelist": {
+    "message": "Whitelist Mode"
+  },
+  "ruleModeWhitelistShort": {
+    "message": "Whitelist"
+  },
+  "ruleModeWhitelistDesc": {
+    "message": "Only listed domains and IPs execute plugin rules. All other websites keep your real location and browser defaults."
+  },
+  "blacklistTitle": {
+    "message": "Blacklist (Bypassed Sites)"
+  },
+  "blacklistDesc": {
+    "message": "Websites matching these patterns bypass GeoAlign and keep your real location, time zone, and language."
+  },
+  "whitelistTitle": {
+    "message": "Whitelist (Included Sites)"
+  },
+  "whitelistDesc": {
+    "message": "Only websites matching these patterns execute GeoAlign rules. All other sites remain untouched."
+  },
+  "patternSyntaxHelp": {
+    "message": "Supports domains, IPs, CIDR ranges (192.168.0.0/16, fc00::/7), wildcards (*.example.com, 127.*, *google*), and regex (/^192\\.168\\.\\d+\\.\\d+$/)."
+  },
+  "patternInputPlaceholder": {
+    "message": "Domain, IP, CIDR, wildcard or regex (e.g. 192.168.0.0/16, *.local, /^10\\./)"
+  },
+  "addPattern": {
+    "message": "Add"
+  },
+  "resetDefaultBlacklist": {
+    "message": "Restore Default LAN Rules"
+  },
+  "clearList": {
+    "message": "Clear List"
+  },
+  "clearBlacklistConfirm": {
+    "message": "Clear all patterns from the blacklist? All websites will then execute plugin rules."
+  },
+  "clearWhitelistConfirm": {
+    "message": "Clear all patterns from the whitelist? No websites will execute plugin rules until you add one."
+  },
+  "noBlacklistYet": {
+    "message": "The blacklist is empty, so all websites currently execute plugin rules. Click “Restore Default LAN Rules” to re-add local addresses."
+  },
+  "noWhitelistYet": {
+    "message": "The whitelist is empty, so no websites currently execute plugin rules. Add a domain, IP, wildcard, or regex above."
+  },
+  "patternSearchPlaceholder": {
+    "message": "Search patterns or test a domain/IP (e.g. 192.168.1.5)"
+  },
+  "patternMatchesTest": {
+    "message": "Matches"
+  },
+  "patternTypeDomain": {
+    "message": "Domain"
+  },
+  "patternTypeIp": {
+    "message": "IP"
+  },
+  "patternTypeCidr": {
+    "message": "CIDR"
+  },
+  "patternTypeWildcard": {
+    "message": "Wildcard"
+  },
+  "patternTypeRegex": {
+    "message": "Regex"
+  },
+  "invalidPattern": {
+    "message": "Enter a valid domain, IP, CIDR range, * wildcard, or /regex/."
+  },
+  "duplicatePattern": {
+    "message": "This pattern is already in the list."
+  },
+  "statusBlacklistBypassed": {
+    "message": "Bypassed (Blacklist)"
+  },
+  "statusWhitelistBypassed": {
+    "message": "Not in Whitelist"
+  },
+  "matchedBlacklistRule": {
+    "message": "Matched blacklist rule: $1"
+  },
+  "matchedWhitelistRule": {
+    "message": "Matched whitelist rule: $1"
+  },
+  "notInWhitelistHint": {
+    "message": "Whitelist mode is active. This site does not match any whitelist pattern."
+  },
+  "addToBlacklistAction": {
+    "message": "Add to Blacklist (Bypass Site)"
+  },
+  "removeFromBlacklistAction": {
+    "message": "Remove from Blacklist"
+  },
+  "addToWhitelistAction": {
+    "message": "Add to Whitelist (Enable Site)"
+  },
+  "removeFromWhitelistAction": {
+    "message": "Remove from Whitelist"
+  },
+  "manageRulesInWorkspace": {
+    "message": "Manage list rules in the workspace."
+  },
+  "rulePatternCount": {
+    "message": "$1 rules"
+  },
+  "quickAddToBlacklist": {
+    "message": "Quick add to blacklist (bypass)"
+  },
+  "quickAddToWhitelist": {
+    "message": "Quick add to whitelist (enable)"
+  },
+  "matchedRulesTitle": {
+    "message": "Matched list rules"
+  },
+  "removeRuleBtn": {
+    "message": "Remove"
+  },
+  "addRuleBtn": {
+    "message": "Add"
+  },
+  "customPatternSummary": {
+    "message": "Add custom pattern (* / CIDR / regex)"
+  },
+  "openRulesListBtn": {
+    "message": "Manage all list rules"
+  },
+  "quickStartTitle": {
+    "message": "New here? Set up in 3 steps"
+  },
+  "quickStartDesc": {
+    "message": "Pick how your location is reported, choose which sites it applies to, then test the result."
+  },
+  "quickStartDismiss": {
+    "message": "Dismiss guide"
+  },
+  "quickStartReopen": {
+    "message": "Quick guide"
+  },
+  "quickStartStep1Title": {
+    "message": "Choose location strategy"
+  },
+  "quickStartStep1Desc": {
+    "message": "Proxy/VPN users can match their exit IP as a fixed point; for everyday privacy, keep Fuzzy Protection."
+  },
+  "quickStartUseIp": {
+    "message": "Match exit IP / city"
+  },
+  "quickStartUseFuzzy": {
+    "message": "Keep fuzzy offset"
+  },
+  "quickStartStep2Title": {
+    "message": "Choose which websites apply"
+  },
+  "quickStartStep2Desc": {
+    "message": "Applies to all sites by default. Switch to Blacklist Mode to skip local LAN and 127.0.0.0/8 addresses automatically."
+  },
+  "quickStartUseBlacklist": {
+    "message": "Switch to Blacklist (skip LAN)"
+  },
+  "quickStartOpenRules": {
+    "message": "Configure lists & rules"
+  },
+  "quickStartStep3Title": {
+    "message": "Verify & switch per site"
+  },
+  "quickStartStep3Desc": {
+    "message": "Test reported coordinates and time zone locally here. While browsing, click the toolbar icon to add or remove the current site in one click."
+  },
+  "quickStartTestNow": {
+    "message": "Test output now"
+  },
+  "locationStrategyTitle": {
+    "message": "Location Strategy"
+  },
+  "locationStrategyDesc": {
+    "message": "Choose what sites receive when they request geolocation, then configure coordinates, time zone, or radius below."
+  },
+  "scopeModePrefix": {
+    "message": "Scope"
+  },
+  "fixedSetupTitle": {
+    "message": "Set Coordinates"
+  },
+  "fixedSetupHint": {
+    "message": "Look up your exit IP or type latitude and longitude below, then save as a named card for instant offline switching."
+  },
+  "noSavedCardsEmptyTitle": {
+    "message": "No saved location cards yet"
   }
 }

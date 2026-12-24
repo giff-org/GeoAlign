@@ -19,11 +19,17 @@ export type CardPoint = Point & { id: string; name: string };
 export const levels = ['low', 'medium', 'high'] as const;
 export type Level = (typeof levels)[number];
 export type Mode = Level | 'real' | 'fixed';
+export const ruleModes = ['global', 'blacklist', 'whitelist'] as const;
+export type RuleMode = (typeof ruleModes)[number];
+export type PatternKind = 'domain' | 'ip' | 'cidr' | 'wildcard' | 'regex';
 export type Rule = { mode: Mode; bookmarkId?: string; fixedPos?: Point };
 export type Settings = {
   language: string;
   paused: boolean;
   defaultLevel: Mode;
+  ruleMode: RuleMode;
+  blacklistPatterns: string[];
+  whitelistPatterns: string[];
   fixedPos: Point;
   activeBookmarkId: string | null;
   savedFixedPositions: CardPoint[];
@@ -38,6 +44,9 @@ export type Tab = { domain: string; tabId: number | null };
 type Policy = {
   effectiveMode: Mode;
   configuredMode: Mode;
+  ruleMode: RuleMode;
+  matchedFilterPattern: string;
+  bypassedByMode: 'blacklist' | 'whitelist' | null;
   regional: Regional;
   exitTimeZone?: string;
   fixedPos: Point;
@@ -65,7 +74,14 @@ declare global {
         };
       };
       Util: {
+        DEFAULT_BLACKLIST_PATTERNS: string[];
         regionalFor: (point: Point) => Regional;
+        classifyPattern: (pattern: string) => PatternKind;
+        parseTarget: (urlOrDomain: string) => unknown;
+        matchPattern: (pattern: string, targetOrUrl: unknown) => boolean;
+        findAllMatchingPatterns: (patterns: string[], targetOrUrl: unknown) => string[];
+        formatPatternList: (patterns: string[]) => string[];
+        suggestPatternsForHost: (urlOrDomain: string) => string[];
         getMergedDomainRules: (st: Settings) => Record<string, Rule>;
         resolveEffectivePolicy: (st: Settings, domain: string) => Policy;
       };
@@ -83,6 +99,20 @@ export const i18n = window.LocationGuardI18n;
 export const t = i18n.t;
 export const coords = (p: Point) => formatCoord(p.latitude, p.longitude);
 export const modeName = (m: Mode) => t(m === 'fixed' ? 'modeFixedTitle' : m === 'real' ? 'modeRealTitle' : m);
+export const ruleModeName = (m: RuleMode) =>
+  t(m === 'blacklist' ? 'ruleModeBlacklist' : m === 'whitelist' ? 'ruleModeWhitelist' : 'ruleModeGlobal');
+export const patternKindName = (kind: PatternKind) =>
+  t(
+    kind === 'ip'
+      ? 'patternTypeIp'
+      : kind === 'cidr'
+        ? 'patternTypeCidr'
+        : kind === 'wildcard'
+          ? 'patternTypeWildcard'
+          : kind === 'regex'
+            ? 'patternTypeRegex'
+            : 'patternTypeDomain',
+  );
 export const profile = (mode: Mode, bookmarkId?: string): Rule => ({ mode, bookmarkId });
 export function output(st: Settings, p: Policy) {
   const mode = p.effectiveMode;

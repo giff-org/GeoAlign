@@ -14,7 +14,8 @@ Choose a different setting for each site
 
 • Use a fixed location to test a local search or a map in another city. By default this mode returns the selected coordinates without requesting device location.
 • Use Fuzzy Protection for nearby results. Adjust the random offset and how long to reuse it. An offset does not guarantee a maximum distance.
-• Allow Real Location for sites you trust, subject to browser permission. Exact site rules take priority over wildcard rules and global defaults.
+• Allow Real Location for sites you trust, subject to browser permission.
+• Switch between Global, Blacklist, and Whitelist activation modes. Blacklist Mode excludes common private LAN ranges and 127.0.0.0/8 loopback addresses by default; Whitelist Mode applies protection only to listed sites. Lists and per-site rules support domains, IPv4/IPv6 addresses, CIDR ranges, * wildcards, and regular expressions, with one-click shortcuts in the toolbar popup.
 
 Check what a site received
 
