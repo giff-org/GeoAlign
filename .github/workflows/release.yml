@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: macos-latest
+  chromium:
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,44 +39,85 @@ jobs:
       - name: Build and test Chromium extension
         run: |
           npm test
-          npx playwright install chromium
+          npx playwright install --with-deps chromium
           npm run test:browser
+      - name: Verify Chromium package
+        working-directory: releases
+        run: |
+          version=$(node -p "require('../manifest.json').version")
+          unzip -tq "geoalign-$version.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geoalign-chromium
+          path: releases/geoalign-*.zip
+          if-no-files-found: error
+
+  # Run macOS/Safari builds only for release tags or manual triggers to avoid macOS runner queue contention.
+  safari:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Build and test Safari extension and macOS development app
         run: |
           npm run build:safari
           npm run test:safari
-      - name: Verify packages and generate checksums
+      - name: Verify Safari and macOS packages
         working-directory: releases
         run: |
           version=$(node -p "require('../manifest.json').version")
-          files=("geoalign-$version.zip" "geoalign-$version-safari.zip" "GeoAlign-$version-macOS.zip")
-          for file in "${files[@]}"; do unzip -tq "$file"; done
-          shasum -a 256 "${files[@]}" > SHA256SUMS
+          for file in "geoalign-$version-safari.zip" "GeoAlign-$version-macOS.zip"; do
+            unzip -tq "$file"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: geoalign-packages
+          name: geoalign-safari
           path: |
-            releases/*.zip
-            releases/SHA256SUMS
+            releases/geoalign-*-safari.zip
+            releases/GeoAlign-*-macOS.zip
           if-no-files-found: error
 
-  # Only a pushed version tag may publish. Manual and master builds stay in Actions.
+  # Only a pushed version tag may publish. Chromium always publishes when green; Safari assets attach when available.
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: build
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref_type == 'tag' &&
+      needs.chromium.result == 'success'
+    needs: [chromium, safari]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: geoalign-packages
+          name: geoalign-chromium
+          path: dist
+      - if: needs.safari.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: geoalign-safari
+          path: dist
       - name: Publish verified release assets
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sha256sum ./*.zip > SHA256SUMS
           sha256sum --check SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" ./*.zip SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "GeoAlign $GITHUB_REF_NAME" \
-            --notes "Chromium: geoalign-*.zip. Safari temporary extension: *-safari.zip. The macOS app is an ad hoc signed development build, not notarized."
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" ./*.zip SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" ./*.zip SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+              --title "GeoAlign $GITHUB_REF_NAME" \
+              --notes "Chromium: geoalign-*.zip. Safari temporary extension: *-safari.zip. The macOS app is an ad hoc signed development build, not notarized."
+          fi
