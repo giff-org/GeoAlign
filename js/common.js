@@ -110,7 +110,7 @@ globalThis.LocationGuard = (function () {
             cacheTime: 60,
           },
         },
-        defaultLevel: 'medium',
+        defaultLevel: 'fixed',
         ruleMode: 'global',
         blacklistPatterns: [
           'localhost',

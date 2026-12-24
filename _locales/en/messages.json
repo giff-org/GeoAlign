@@ -711,7 +711,7 @@
     "message": "Match exit IP / city"
   },
   "quickStartUseFuzzy": {
-    "message": "Keep fuzzy offset"
+    "message": "Switch to fuzzy offset"
   },
   "quickStartStep2Title": {
     "message": "Choose which websites apply"
@@ -751,5 +751,8 @@
   },
   "noSavedCardsEmptyTitle": {
     "message": "No saved location cards yet"
+  },
+  "noiseRealBasisNote": {
+    "message": "Adds a random offset directly to your browser’s real location. It is independent of Fixed Location and still prompts for browser location permission."
   }
 }

@@ -237,7 +237,7 @@
   "quickStartStep1Title": "选择定位方式",
   "quickStartStep1Desc": "代理 / VPN 用户推荐用出口 IP 设为固定坐标；日常防追踪可直接保持模糊保护。",
   "quickStartUseIp": "按出口 IP / 城市定位",
-  "quickStartUseFuzzy": "保持模糊偏移",
+  "quickStartUseFuzzy": "改用模糊偏移保护",
   "quickStartStep2Title": "决定哪些网站生效",
   "quickStartStep2Desc": "默认对全部网站生效；想跳过局域网和 127 本地开发地址，可一键切换黑名单模式。",
   "quickStartUseBlacklist": "切到黑名单（跳过局域网）",
@@ -250,7 +250,8 @@
   "scopeModePrefix": "生效范围",
   "fixedSetupTitle": "获取或设置坐标",
   "fixedSetupHint": "先查询当前出口 IP 或手动填写经纬度，再命名保存为地点卡片，日后切换无需重复查 IP。",
-  "noSavedCardsEmptyTitle": "还没有地点卡片"
+  "noSavedCardsEmptyTitle": "还没有地点卡片",
+  "noiseRealBasisNote": "此模式基于浏览器检测到的真实位置加入随机偏移，与「固定位置」相互独立（不会在固定坐标上偏移），且网站请求定位时会正常弹出浏览器位置授权框。"
 };
   const en = {
   "extensionName": "GeoAlign",
@@ -490,7 +491,7 @@
   "quickStartStep1Title": "Choose location strategy",
   "quickStartStep1Desc": "Proxy/VPN users can match their exit IP as a fixed point; for everyday privacy, keep Fuzzy Protection.",
   "quickStartUseIp": "Match exit IP / city",
-  "quickStartUseFuzzy": "Keep fuzzy offset",
+  "quickStartUseFuzzy": "Switch to fuzzy offset",
   "quickStartStep2Title": "Choose which websites apply",
   "quickStartStep2Desc": "Applies to all sites by default. Switch to Blacklist Mode to skip local LAN and 127.0.0.0/8 addresses automatically.",
   "quickStartUseBlacklist": "Switch to Blacklist (skip LAN)",
@@ -503,7 +504,8 @@
   "scopeModePrefix": "Scope",
   "fixedSetupTitle": "Set Coordinates",
   "fixedSetupHint": "Look up your exit IP or type latitude and longitude below, then save as a named card for instant offline switching.",
-  "noSavedCardsEmptyTitle": "No saved location cards yet"
+  "noSavedCardsEmptyTitle": "No saved location cards yet",
+  "noiseRealBasisNote": "Adds a random offset directly to your browser’s real location. It is independent of Fixed Location and still prompts for browser location permission."
 };
   let lang = "en";
   let messages = en;

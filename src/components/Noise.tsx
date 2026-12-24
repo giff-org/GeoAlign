@@ -12,7 +12,12 @@ export function Noise({ st, level }: { st: Settings; level: Level }) {
   const accuracy = Math.round(new PlanarLaplace().alphaDeltaAccuracy(st.epsilon / radius, 0.9));
   return (
     <section className="panel">
-      <h2>{t('privacyTitle', [modeName(level)])}</h2>
+      <div className="space-y-1.5">
+        <h2>{t('privacyTitle', [modeName(level)])}</h2>
+        <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
+          {t('noiseRealBasisNote')}
+        </p>
+      </div>
       <div className="grid gap-2">
         {levels.map((m, i) => (
           <button

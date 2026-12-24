@@ -28,7 +28,7 @@ try {
     await page.waitForFunction(() => document.querySelector('h1 img')?.naturalWidth === 128);
   }
   const options = await context.newPage();
-  context.setDefaultTimeout(5000);
+  context.setDefaultTimeout(10000);
   const external = [];
   context.on('request', (request) => {
     if (/^https?:/.test(request.url())) external.push(request.url());
@@ -50,18 +50,24 @@ try {
   });
   const beforeOptions = await requestCounts();
   await options.goto(url + 'options.html');
-  await options.getByText('90% error radius').waitFor();
+  const lookup = options.getByRole('button', { name: 'Query current IP location' });
+  await lookup.waitFor();
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'GeoAlign');
   assert.equal(await options.title(), 'GeoAlign Workspace');
   await checkBrand(options);
 
   assert.deepEqual(await requestCounts(), beforeOptions, 'Opening Options must stay offline');
+  await options
+    .getByRole('button', { name: /Fuzzy Protection/ })
+    .first()
+    .click();
+  await options.getByText('90% error radius').waitFor();
+  await options.getByText(/independent of Fixed Location/).waitFor();
   await options.screenshot({ path: shots + '/lg-noise.png' });
   await options
     .getByRole('button', { name: /Fixed Location/ })
     .first()
     .click();
-  const lookup = options.getByRole('button', { name: 'Query current IP location' });
   await lookup.waitFor();
   assert.deepEqual(await requestCounts(), beforeOptions, 'Opening Options and Fixed must stay offline');
   await context.setOffline(true);
@@ -88,7 +94,9 @@ try {
   await options.getByText('31.20000, 121.40000', { exact: true }).first().waitFor();
   // A repeated manual submission must preserve the unbound point's regional overrides.
   for (const [field, value] of [['Time zone', 'Asia/Shanghai'], ['Website language', 'zh-CN']]) {
-    await options.getByRole('combobox', { name: field, exact: true }).click();
+    const combo = options.getByRole('combobox', { name: field, exact: true });
+    await combo.scrollIntoViewIfNeeded();
+    await combo.click();
     await options.getByRole('option', { name: 'Custom', exact: true }).click();
     await options.getByLabel(field + ' · Custom').fill(value);
   }

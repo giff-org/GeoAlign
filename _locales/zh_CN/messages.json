@@ -711,7 +711,7 @@
     "message": "按出口 IP / 城市定位"
   },
   "quickStartUseFuzzy": {
-    "message": "保持模糊偏移"
+    "message": "改用模糊偏移保护"
   },
   "quickStartStep2Title": {
     "message": "决定哪些网站生效"
@@ -751,5 +751,8 @@
   },
   "noSavedCardsEmptyTitle": {
     "message": "还没有地点卡片"
+  },
+  "noiseRealBasisNote": {
+    "message": "此模式基于浏览器检测到的真实位置加入随机偏移，与「固定位置」相互独立（不会在固定坐标上偏移），且网站请求定位时会正常弹出浏览器位置授权框。"
   }
 }
