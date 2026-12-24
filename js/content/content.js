@@ -157,7 +157,7 @@
     Browser.init('content');
 
     // Avoid waking the service worker unless this tab's icon differs from the default.
-    if (Browser.capabilities.permanentIcon() && !inFrame) {
+    if (!Browser.inDemo && Browser.capabilities.permanentIcon() && !inFrame) {
       const info = await Util.getIconInfo({ callUrl: myUrl, apiCalls: 0 });
       if (info.private != info.defaultPrivate) Browser.gui.refreshIcon('self');
     }

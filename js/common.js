@@ -1472,10 +1472,15 @@ globalThis.LocationGuard = (function () {
 
   Browser.gui.refreshIcon = async function (tabId) {
     // delegate the call to the 'main' script if:
-    // - we're in 'content': browser.action is not available there
+    // - we're in 'content' (or passing 'self'): browser.action / sender.tab is resolved in 'main'
     // - we use the FF pageAction workaround: we need to update Browser.gui.iconShown in 'main'
     //
-    if (Browser._script == 'content' || (Browser._script != 'main' && Browser.capabilities.needsPAManualHide())) {
+    if (
+      tabId == 'self' ||
+      Browser._script == 'content' ||
+      (Browser._script != 'main' && Browser.capabilities.needsPAManualHide())
+    ) {
+      if (Browser._script == 'main') return;
       await Browser.rpc.call(null, 'refreshIcon', [tabId]);
       return;
     }
