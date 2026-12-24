@@ -24,5 +24,3 @@ IP 卡片还会使用出口时区，并根据国家或地区推断网页语言�
 GeoAlign 需要网站访问权限，才能在网页和内嵌框架加载时处理定位请求。设置、地点卡片和网站规则保存在浏览器本地。仅在主动查询 IP 或确认刷新 IP 卡片时通过 HTTPS 联系所选的 ipwho.is、GeoJS 或 IPinfo。扩展不请求地图瓦片，也不调用第三方地址地理编码服务。
 
 无需注册账号。支持简体中文和英语，可将配置导出为 JSON 文件。备份包含地点和域名，请妥善保管。
-
-GeoAlign 基于 Milad Fani 维护的 Location-Guard-V3 改良而来。感谢原版 Location Guard 作者 Kostas Chatzikokolakis 及所有贡献者。

@@ -26,5 +26,3 @@ Privacy and controls
 GeoAlign needs site access so it can handle location requests as pages and embedded frames load. Settings and profiles stay in local extension storage. Only manual IP lookups and confirmed IP card refreshes contact the selected provider (ipwho.is, GeoJS or IPinfo) over HTTPS. GeoAlign requests no map tiles or third-party address geocoding. No account is required.
 
 Available in English and Simplified Chinese. Export your settings and rules to a private JSON backup.
-
-GeoAlign builds on Location-Guard-V3 by Milad Fani and the original Location Guard by Kostas Chatzikokolakis and contributors.
