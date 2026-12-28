@@ -1,11 +1,32 @@
 (function () {
+  // Never run inside dedicated third-party security / verification challenge sandboxes.
+  const SECURITY_CHALLENGE_DOMAINS = [
+    'challenges.cloudflare.com',
+    'cloudflarechallenge.com',
+    'cloudflarecaptcha.com',
+    'hcaptcha.com',
+    'recaptcha.net',
+    'arkoselabs.com',
+    'funcaptcha.com',
+  ];
+  try {
+    const host = String((typeof location !== 'undefined' && location.hostname) || '')
+      .toLowerCase()
+      .replace(/\.$/, '');
+    if (host && SECURITY_CHALLENGE_DOMAINS.some((domain) => host === domain || host.endsWith('.' + domain))) {
+      return;
+    }
+  } catch {
+    /* Restricted location access */
+  }
+
   function PostRPC(name, sendObj, receiveObj, targetOrigin) {
     this._id = Math.floor(Math.random() * 1000000);
     this._ns = '__PostRPC_' + name;
     this._sendObj = sendObj;
     this._calls = {};
     this._methods = {};
-    this._targetOrigin = targetOrigin;
+    this._targetOrigin = !targetOrigin || targetOrigin === 'null' ? '*' : targetOrigin;
 
     if (receiveObj) receiveObj.addEventListener('message', this._receiveMessage.bind(this), false);
   }
@@ -44,18 +65,25 @@
     if (callback) callback.apply(null, data.value);
   };
 
-  if (!navigator.geolocation) return;
+  const geolocationInstance = navigator.geolocation;
+  if (!geolocationInstance) return;
 
   var rpc;
   function getRPC() {
-    if (!rpc) rpc = new PostRPC('page-content', window, window, window.origin);
+    if (!rpc) {
+      var origin = window.origin && window.origin !== 'null' ? window.origin : '*';
+      rpc = new PostRPC('page-content', window, window, origin);
+    }
     return rpc;
   }
 
-  async function protectedGetCurrentPosition(success, error, options) {
-    const result = await getRPC().call('getNoisyPosition', [options]);
-    const callback = result.success ? success : error;
-    if (callback) callback(result.position);
+  function requestPosition(success, error, options) {
+    getRPC()
+      .call('getNoisyPosition', [options])
+      .then((result) => {
+        const callback = result && result.success ? success : error;
+        if (typeof callback === 'function') callback(result ? result.position : undefined);
+      });
   }
 
   const schedule = window.setTimeout.bind(window);
@@ -66,46 +94,107 @@
   function requestWatchPosition(handler, success, error, options) {
     if (!(handler in handlers)) return;
 
-    protectedGetCurrentPosition(
+    requestPosition(
       (position) => {
         if (!(handler in handlers)) return;
         handlers[handler].timer = schedule(() => requestWatchPosition(handler, success, error, options), 1000);
-        if (success) success(position);
+        if (typeof success === 'function') success(position);
       },
       (positionError) => {
         if (!(handler in handlers)) return;
         handlers[handler].timer = schedule(() => requestWatchPosition(handler, success, error, options), 1000);
-        if (error) error(positionError);
+        if (typeof error === 'function') error(positionError);
       },
       options,
     );
   }
 
-  function protectedWatchPosition(success, error, options) {
-    const handler = nextHandler++;
-    handlers[handler] = { timer: null };
-    requestWatchPosition(handler, success, error, options);
-    return handler;
+  function assertGeolocationReceiver(receiver) {
+    if (receiver !== geolocationInstance) {
+      throw new TypeError('Illegal invocation');
+    }
   }
 
-  function protectedClearWatch(handler) {
-    if (!(handler in handlers)) return;
-
-    const timer = handlers[handler].timer;
-    delete handlers[handler];
-    if (timer != null) cancelSchedule(timer);
+  // WebIDL [Clamp] unsigned long conversion ([0, 0xFFFFFFFF], round half to even).
+  // Unary '+' performs ECMAScript ToNumber (synchronously throwing TypeError on BigInt, matching native WebIDL).
+  function clampUnsignedLong(value) {
+    const x = +value;
+    if (Number.isNaN(x) || x <= 0) return 0;
+    if (x >= 0xffffffff) return 0xffffffff;
+    const floor = Math.floor(x);
+    const diff = x - floor;
+    if (diff < 0.5) return floor;
+    if (diff > 0.5) return floor + 1;
+    return floor % 2 === 0 ? floor : floor + 1;
   }
 
+  function validatePositionArgs(success, error, options) {
+    if (typeof success !== 'function') {
+      throw new TypeError("Failed to execute on 'Geolocation': parameter 1 is not of type 'Function'.");
+    }
+    if (error !== undefined && error !== null && typeof error !== 'function') {
+      throw new TypeError("Failed to execute on 'Geolocation': parameter 2 is not of type 'Function'.");
+    }
+    if (options === undefined || options === null) return undefined;
+    if (typeof options !== 'object' && typeof options !== 'function') {
+      throw new TypeError("Failed to execute on 'Geolocation': parameter 3 is not of type 'PositionOptions'.");
+    }
+    // Read each WebIDL PositionOptions member once in lexicographical order.
+    const normalized = {};
+    const enableHighAccuracy = options.enableHighAccuracy;
+    if (enableHighAccuracy !== undefined) {
+      normalized.enableHighAccuracy = Boolean(enableHighAccuracy);
+    }
+    const maximumAge = options.maximumAge;
+    if (maximumAge !== undefined) {
+      normalized.maximumAge = clampUnsignedLong(maximumAge);
+    }
+    const timeout = options.timeout;
+    if (timeout !== undefined) {
+      normalized.timeout = clampUnsignedLong(timeout);
+    }
+    return normalized;
+  }
+
+  // Use concise non-constructible methods (no .prototype, synchronous return, exact WebIDL name & length).
   const protectedMethods = {
-    getCurrentPosition: protectedGetCurrentPosition,
-    watchPosition: protectedWatchPosition,
-    clearWatch: protectedClearWatch,
+    getCurrentPosition(success, ...rest) {
+      assertGeolocationReceiver(this);
+      const safeOptions = validatePositionArgs(success, rest[0], rest[1]);
+      requestPosition(success, rest[0] || undefined, safeOptions);
+    },
+    watchPosition(success, ...rest) {
+      assertGeolocationReceiver(this);
+      const safeOptions = validatePositionArgs(success, rest[0], rest[1]);
+      const handler = nextHandler++;
+      handlers[handler] = { timer: null };
+      requestWatchPosition(handler, success, rest[0] || undefined, safeOptions);
+      return handler;
+    },
+    clearWatch(handler) {
+      assertGeolocationReceiver(this);
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'clearWatch' on 'Geolocation': 1 argument required, but only 0 present.");
+      }
+      const id = +handler | 0;
+      if (!(id in handlers)) return;
+
+      const timer = handlers[id].timer;
+      delete handlers[id];
+      if (timer != null) cancelSchedule(timer);
+    },
   };
-  const geolocationPrototype = Object.getPrototypeOf(navigator.geolocation);
+
+  const geolocationPrototype = Object.getPrototypeOf(geolocationInstance);
+  const target = geolocationPrototype || geolocationInstance;
 
   Object.keys(protectedMethods).forEach((name) => {
-    const descriptor = { value: protectedMethods[name], configurable: true, writable: true };
-    Object.defineProperty(geolocationPrototype, name, descriptor);
-    Object.defineProperty(navigator.geolocation, name, descriptor);
+    const existing = Object.getOwnPropertyDescriptor(target, name);
+    Object.defineProperty(target, name, {
+      value: protectedMethods[name],
+      configurable: existing ? existing.configurable : true,
+      enumerable: existing ? existing.enumerable : true,
+      writable: existing ? existing.writable : true,
+    });
   });
 })();

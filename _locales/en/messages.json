@@ -754,5 +754,11 @@
   },
   "noiseRealBasisNote": {
     "message": "Adds a random offset directly to your browser’s real location. It is independent of Fixed Location and still prompts for browser location permission."
+  },
+  "patternGeoOnly": {
+    "message": "Location only (no HTTP header)"
+  },
+  "patternPartialHeader": {
+    "message": "Partial HTTP header in whitelist"
   }
 }

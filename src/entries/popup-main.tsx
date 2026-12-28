@@ -30,7 +30,8 @@ function Popup({ tab }: { tab: Tab }) {
   const [busy, setBusy] = useState(false);
   const [customPattern, setCustomPattern] = useState(tab.domain);
   if (!st) return null;
-  const policy = Util.resolveEffectivePolicy(st, domain);
+  const policyTarget = domain ? tab.url || domain : '';
+  const policy = Util.resolveEffectivePolicy(st, policyTarget);
   const ruleMode: RuleMode = st.ruleMode || 'global';
   const exact = domain && policy.matchedDomain === domain;
   const activeListType = ruleMode === 'blacklist' || ruleMode === 'whitelist' ? ruleMode : null;
@@ -40,7 +41,7 @@ function Popup({ tab }: { tab: Tab }) {
       : activeListType === 'whitelist'
         ? st.whitelistPatterns || []
         : [];
-  const matchedPatterns = domain && activeListType ? Util.findAllMatchingPatterns(activePatterns, domain) : [];
+  const matchedPatterns = policyTarget && activeListType ? Util.findAllMatchingPatterns(activePatterns, policyTarget) : [];
   const coveredByBroadRule = matchedPatterns.some((pat) => {
     const kind = Util.classifyPattern(pat);
     return kind === 'wildcard' || kind === 'cidr' || kind === 'regex';
@@ -126,11 +127,11 @@ function Popup({ tab }: { tab: Tab }) {
       )}
       <div className="rounded-lg bg-zinc-50 p-3 space-y-2">
         {domain && <b className="block">{domain}</b>}
-        <Status st={st} domain={domain} />
+        <Status st={st} domain={domain} target={policyTarget} />
         {domain && tab.tabId && (
           <details onToggle={(event) => setShowZone(event.currentTarget.open)}>
             <summary className="cursor-pointer text-xs font-medium">{t('zoneCheck')}</summary>
-            {showZone && <TimeZoneCheck st={st} domain={domain} tabId={tab.tabId} />}
+            {showZone && <TimeZoneCheck st={st} domain={policyTarget} tabId={tab.tabId} />}
           </details>
         )}
         {st.paused && (
@@ -169,7 +170,7 @@ function Popup({ tab }: { tab: Tab }) {
                   <li key={pat} className="row px-2.5 py-1.5 gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                       <code className="font-mono text-xs break-all">{pat}</code>
-                      <PatternKindBadge pattern={pat} />
+                      <PatternKindBadge pattern={pat} st={st} />
                     </div>
                     <Button
                       size="sm"
@@ -197,7 +198,7 @@ function Popup({ tab }: { tab: Tab }) {
                   <li key={pat} className="row px-2.5 py-1.5 gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                       <code className="font-mono text-xs break-all">{pat}</code>
-                      <PatternKindBadge pattern={pat} />
+                      <PatternKindBadge pattern={pat} st={st} />
                     </div>
                     <Button
                       size="sm"

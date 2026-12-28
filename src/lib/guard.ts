@@ -30,6 +30,8 @@ export type Settings = {
   ruleMode: RuleMode;
   blacklistPatterns: string[];
   whitelistPatterns: string[];
+  dnrUnsupportedPatterns?: string[];
+  dnrPartialPatterns?: string[];
   fixedPos: Point;
   activeBookmarkId: string | null;
   savedFixedPositions: CardPoint[];
@@ -40,13 +42,13 @@ export type Settings = {
   hideIcon: boolean;
   epsilon: number;
 };
-export type Tab = { domain: string; tabId: number | null };
+export type Tab = { domain: string; url?: string; isWebPage?: boolean; tabId: number | null; apiCalls?: number };
 type Policy = {
   effectiveMode: Mode;
   configuredMode: Mode;
   ruleMode: RuleMode;
   matchedFilterPattern: string;
-  bypassedByMode: 'blacklist' | 'whitelist' | null;
+  bypassedByMode: 'blacklist' | 'whitelist' | 'security' | null;
   regional: Regional;
   exitTimeZone?: string;
   fixedPos: Point;
@@ -77,6 +79,7 @@ declare global {
         DEFAULT_BLACKLIST_PATTERNS: string[];
         regionalFor: (point: Point) => Regional;
         classifyPattern: (pattern: string) => PatternKind;
+        isDnrCompatiblePattern: (pattern: string) => boolean;
         parseTarget: (urlOrDomain: string) => unknown;
         matchPattern: (pattern: string, targetOrUrl: unknown) => boolean;
         findAllMatchingPatterns: (patterns: string[], targetOrUrl: unknown) => string[];

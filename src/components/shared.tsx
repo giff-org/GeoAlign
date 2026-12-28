@@ -49,17 +49,40 @@ export function RegionalSummary({ point }: { point: Point }) {
   ) : null;
 }
 
-export function PatternKindBadge({ pattern }: { pattern: string }) {
+export function PatternKindBadge({
+  pattern,
+  st,
+  isSiteRule = false,
+}: {
+  pattern: string;
+  st?: Settings;
+  isSiteRule?: boolean;
+}) {
   const kind = Util.classifyPattern(pattern);
+  const dnrSupported = Util.isDnrCompatiblePattern(pattern) && !st?.dnrUnsupportedPatterns?.includes(pattern);
+  const dnrPartial = dnrSupported && isSiteRule && st?.ruleMode === 'whitelist' && Boolean(st?.dnrPartialPatterns?.includes(pattern));
   return (
-    <Badge variant="secondary" className="shrink-0 font-normal text-[11px] px-1.5 py-0">
-      {patternKindName(kind)}
-    </Badge>
+    <>
+      <Badge variant="secondary" className="shrink-0 font-normal text-[11px] px-1.5 py-0">
+        {patternKindName(kind)}
+      </Badge>
+      {!dnrSupported && (
+        <Badge className="shrink-0 font-normal text-[11px] px-1.5 py-0 bg-amber-100 text-amber-900 hover:bg-amber-100">
+          {t('patternGeoOnly')}
+        </Badge>
+      )}
+      {dnrPartial && (
+        <Badge className="shrink-0 font-normal text-[11px] px-1.5 py-0 bg-amber-100 text-amber-900 hover:bg-amber-100">
+          {t('patternPartialHeader')}
+        </Badge>
+      )}
+    </>
   );
 }
 
-export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
-  const p = Util.resolveEffectivePolicy(st, domain);
+export function Status({ st, domain = '', target }: { st: Settings; domain?: string; target?: string }) {
+  const evalTarget = target ?? domain;
+  const p = Util.resolveEffectivePolicy(st, evalTarget);
   const Icon = p.isProtected ? ShieldCheck : ShieldOff;
   const statusKey = st.paused
     ? 'statusPaused'
@@ -69,10 +92,10 @@ export function Status({ st, domain = '' }: { st: Settings; domain?: string }) {
         ? 'statusWhitelistBypassed'
         : p.isProtected
           ? 'statusActive'
-          : domain && p.matchedDomain
+          : evalTarget && p.matchedDomain
             ? 'statusWhitelist'
             : 'statusRealExposed';
-  const scopeLabel = domain
+  const scopeLabel = evalTarget
     ? p.bypassedByMode === 'blacklist'
       ? p.matchedFilterPattern
       : p.bypassedByMode === 'whitelist'

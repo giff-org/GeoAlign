@@ -251,7 +251,9 @@
   "fixedSetupTitle": "获取或设置坐标",
   "fixedSetupHint": "先查询当前出口 IP 或手动填写经纬度，再命名保存为地点卡片，日后切换无需重复查 IP。",
   "noSavedCardsEmptyTitle": "还没有地点卡片",
-  "noiseRealBasisNote": "此模式基于浏览器检测到的真实位置加入随机偏移，与「固定位置」相互独立（不会在固定坐标上偏移），且网站请求定位时会正常弹出浏览器位置授权框。"
+  "noiseRealBasisNote": "此模式基于浏览器检测到的真实位置加入随机偏移，与「固定位置」相互独立（不会在固定坐标上偏移），且网站请求定位时会正常弹出浏览器位置授权框。",
+  "patternGeoOnly": "仅定位生效（不含请求头）",
+  "patternPartialHeader": "白名单下部分交集不含请求头"
 };
   const en = {
   "extensionName": "GeoAlign",
@@ -505,7 +507,9 @@
   "fixedSetupTitle": "Set Coordinates",
   "fixedSetupHint": "Look up your exit IP or type latitude and longitude below, then save as a named card for instant offline switching.",
   "noSavedCardsEmptyTitle": "No saved location cards yet",
-  "noiseRealBasisNote": "Adds a random offset directly to your browser’s real location. It is independent of Fixed Location and still prompts for browser location permission."
+  "noiseRealBasisNote": "Adds a random offset directly to your browser’s real location. It is independent of Fixed Location and still prompts for browser location permission.",
+  "patternGeoOnly": "Location only (no HTTP header)",
+  "patternPartialHeader": "Partial HTTP header in whitelist"
 };
   let lang = "en";
   let messages = en;

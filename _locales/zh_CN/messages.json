@@ -754,5 +754,11 @@
   },
   "noiseRealBasisNote": {
     "message": "此模式基于浏览器检测到的真实位置加入随机偏移，与「固定位置」相互独立（不会在固定坐标上偏移），且网站请求定位时会正常弹出浏览器位置授权框。"
+  },
+  "patternGeoOnly": {
+    "message": "仅定位生效（不含请求头）"
+  },
+  "patternPartialHeader": {
+    "message": "白名单下部分交集不含请求头"
   }
 }

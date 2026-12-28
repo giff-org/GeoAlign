@@ -1,10 +1,44 @@
 (function () {
+  // Never run inside dedicated third-party security / verification challenge sandboxes.
+  const SECURITY_CHALLENGE_DOMAINS = [
+    'challenges.cloudflare.com',
+    'cloudflarechallenge.com',
+    'cloudflarecaptcha.com',
+    'hcaptcha.com',
+    'recaptcha.net',
+    'arkoselabs.com',
+    'funcaptcha.com',
+  ];
+  function isSecurityChallengeHost(hostname) {
+    const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+    return !!host && SECURITY_CHALLENGE_DOMAINS.some((domain) => host === domain || host.endsWith('.' + domain));
+  }
+  try {
+    if (typeof location !== 'undefined' && isSecurityChallengeHost(location.hostname)) return;
+  } catch {
+    /* Restricted location access */
+  }
+
   // Run only in the page world. No storage, host list, coordinates or IP addresses cross this boundary.
-  // One implementation for Window and WorkerGlobalScope. It has no extension APIs.
+  // One self-contained implementation for Window and WorkerGlobalScope. It has no extension APIs.
   function installRegional({ locale, timeZone }) {
     const NativeDate = Date;
     const DateFormat = Intl.DateTimeFormat;
+    const navInstance = typeof navigator !== 'undefined' ? navigator : null;
+    const navProto = navInstance ? Object.getPrototypeOf(navInstance) : null;
     const undo = [];
+
+    function method(name, length, fn) {
+      const wrapped = {
+        [name](...args) {
+          return Reflect.apply(fn, this, args);
+        },
+      }[name];
+      if (typeof length === 'number' && wrapped.length !== length) {
+        Object.defineProperty(wrapped, 'length', { value: length, configurable: true });
+      }
+      return wrapped;
+    }
 
     function replace(target, key, value) {
       const original = Object.getOwnPropertyDescriptor(target, key);
@@ -17,20 +51,49 @@
       });
     }
 
+    function replaceMethod(target, key, fn) {
+      const original = Object.getOwnPropertyDescriptor(target, key);
+      if (!original?.configurable || typeof original.value !== 'function') return;
+      replace(target, key, { value: method(key, original.value.length, fn) });
+    }
+
+    function replaceGetter(target, key, fn) {
+      const original = Object.getOwnPropertyDescriptor(target, key);
+      if (!original?.configurable || typeof original.get !== 'function') return;
+      const origGet = original.get;
+      replace(target, key, {
+        get: method('get ' + key, 0, function () {
+          if (navProto && target === navProto && this !== navInstance) {
+            throw new TypeError('Illegal invocation');
+          }
+          Reflect.apply(origGet, this, []);
+          return Reflect.apply(fn, this, []);
+        }),
+      });
+    }
+
     function defaults(locale, timeZone) {
-      if (locale) {
+      if (locale && navProto) {
         const languages = Object.freeze([locale]);
-        replace(Object.getPrototypeOf(navigator), 'language', { get: () => locale });
-        replace(Object.getPrototypeOf(navigator), 'languages', { get: () => languages });
+        replaceGetter(navProto, 'language', () => locale);
+        replaceGetter(navProto, 'languages', () => languages);
       }
       // Defaults may be overridden by an explicit locale or timeZone on each call.
       function argsFor(args, date) {
-        const [locales, options] = args;
-        if (locale && (locales === undefined || (Array.isArray(locales) && !locales.length))) args[0] = locale;
+        const [locales, options, ...rest] = args;
+        const nextLocales =
+          locale && (locales === undefined || (Array.isArray(locales) && !locales.length)) ? locale : locales;
+        let nextOptions = options;
         if (date && timeZone && options !== null && options?.timeZone === undefined) {
-          args[1] = Object.create(options === undefined ? null : Object(options), { timeZone: { value: timeZone } });
+          nextOptions = Object.create(options === undefined ? null : Object(options), {
+            timeZone: { value: timeZone, enumerable: true, configurable: true, writable: true },
+          });
         }
-        return args;
+        if (nextLocales === locales && nextOptions === options) return args;
+        if (nextOptions === undefined && !rest.length) {
+          return nextLocales === undefined ? [] : [nextLocales];
+        }
+        return [nextLocales, nextOptions, ...rest];
       }
       for (const name of [
         'DateTimeFormat',
@@ -57,10 +120,8 @@
         if (!date && !locale) continue;
         for (const name of date ? ['toLocaleString', 'toLocaleTimeString', 'toLocaleDateString'] : ['toLocaleString']) {
           const original = type.prototype[name];
-          replace(type.prototype, name, {
-            value: function (...args) {
-              return Reflect.apply(original, this, argsFor(args, date));
-            },
+          replaceMethod(type.prototype, name, function (...args) {
+            return Reflect.apply(original, this, argsFor(args, date));
           });
         }
       }
@@ -70,10 +131,10 @@
       // Modern pages may read Temporal directly instead of Date or Intl.
       const now = globalThis.Temporal?.Now;
       if (now) {
-        replace(now, 'timeZoneId', { value: () => timeZone });
+        replaceMethod(now, 'timeZoneId', () => timeZone);
         for (const key of ['plainDateTimeISO', 'zonedDateTimeISO', 'plainDateISO', 'plainTimeISO']) {
           const original = now[key];
-          replace(now, key, { value: (zone = timeZone) => original(zone) });
+          replaceMethod(now, key, (zone = timeZone) => original(zone));
         }
       }
 
@@ -87,7 +148,9 @@
         return match ? (match[1] === '+' ? -1 : 1) * (+match[2] * 60 + +match[3]) : 0;
       }
       const proto = NativeDate.prototype;
-      const epoch = (date) => proto.getTime.call(date);
+      const origGetTime = proto.getTime;
+      const origSetTime = proto.setTime;
+      const epoch = (date) => Reflect.apply(origGetTime, date, []);
       const wall = (date) => {
         const ms = epoch(date);
         return new NativeDate(ms - offset(ms) * 60000);
@@ -114,29 +177,21 @@
         const first = ms + earlier * 60000;
         return earlier === later || offset(first) === earlier || earlier > later ? first : ms + later * 60000;
       }
-      replace(proto, 'getTimezoneOffset', {
-        value: function () {
-          return offset(epoch(this));
-        },
+      replaceMethod(proto, 'getTimezoneOffset', function () {
+        return offset(epoch(this));
       });
       for (const field of ['FullYear', 'Month', 'Date', 'Day', 'Hours', 'Minutes', 'Seconds', 'Milliseconds']) {
-        replace(proto, 'get' + field, {
-          value: function () {
-            return wall(this)['getUTC' + field]();
-          },
+        replaceMethod(proto, 'get' + field, function () {
+          return wall(this)['getUTC' + field]();
         });
         if (field === 'Day') continue;
-        replace(proto, 'set' + field, {
-          value: function (...args) {
-            const local = wall(this);
-            return this.setTime(instant(local['setUTC' + field](...args)));
-          },
+        replaceMethod(proto, 'set' + field, function (...args) {
+          const local = wall(this);
+          return Reflect.apply(origSetTime, this, [instant(local['setUTC' + field](...args))]);
         });
       }
-      replace(proto, 'getYear', {
-        value: function () {
-          return this.getFullYear() - 1900;
-        },
+      replaceMethod(proto, 'getYear', function () {
+        return wall(this).getUTCFullYear() - 1900;
       });
 
       function display(date, part) {
@@ -149,18 +204,17 @@
         return part === 'Date' ? day : part === 'Time' ? time : day + ' ' + time;
       }
       for (const part of ['', 'Date', 'Time']) {
-        replace(proto, 'to' + part + 'String', {
-          value: function () {
-            return display(this, part);
-          },
+        replaceMethod(proto, 'to' + part + 'String', function () {
+          return display(this, part);
         });
       }
 
       // Absolute timestamps, date-only ISO strings and explicit offsets retain native semantics.
-      const parse = (s) =>
+      const parse = method('parse', NativeDate.parse.length, (s) =>
         typeof s === 'string' && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(s)
           ? instant(NativeDate.parse(s + 'Z'))
-          : NativeDate.parse(s);
+          : NativeDate.parse(s),
+      );
       const proxy = new Proxy(NativeDate, {
         apply: () => display(new NativeDate()),
         get: (target, key, receiver) => (key === 'parse' ? parse : Reflect.get(target, key, receiver)),
@@ -182,21 +236,73 @@
   }
 
   let applied = '';
-  let restore;
+  let sessionRestore;
+  let profileRestore;
   const NativeFormat = Intl.DateTimeFormat;
+  const nativeFormatProto = NativeFormat.prototype;
+  const nativeFormatDesc = Object.getOwnPropertyDescriptor(nativeFormatProto, 'format');
   let active = {};
+
+  // Snapshot ECMA-402 DateTimeFormat arguments once at construction so caller mutations to
+  // options or locale arrays after construction never corrupt lazy rebuilds or throw RangeError.
+  const DTF_OPTION_KEYS = [
+    'localeMatcher',
+    'calendar',
+    'numberingSystem',
+    'hour12',
+    'hourCycle',
+    'timeZone',
+    'era',
+    'year',
+    'month',
+    'day',
+    'dayPeriod',
+    'hour',
+    'minute',
+    'second',
+    'fractionalSecondDigits',
+    'timeZoneName',
+    'formatMatcher',
+    'dateStyle',
+    'timeStyle',
+    'weekday',
+  ];
+
   // A page can keep its formatter (or the bound format callback) across profile switches.
   // Keep native instances, lazily rebuilding only those that used a changed default.
   const formats = new WeakMap();
-  function remember(instance, args) {
-    const [locales, options] = args;
-    const autoLocale = locales === undefined || (Array.isArray(locales) && !locales.length);
-    const autoZone = options?.timeZone === undefined;
+
+  function constructTrackedFormat(invokeNative, args) {
+    const [rawLocales, rawOptions] = args;
+    if (
+      rawOptions !== undefined &&
+      (rawOptions === null || (typeof rawOptions !== 'object' && typeof rawOptions !== 'function'))
+    ) {
+      return invokeNative(args);
+    }
+    const locales = Intl.getCanonicalLocales(rawLocales);
+    let options;
+    let autoZone = true;
+    if (rawOptions !== undefined) {
+      options = Object.create(null);
+      for (const key of DTF_OPTION_KEYS) {
+        const val = rawOptions[key];
+        if (val !== undefined) {
+          options[key] =
+            key === 'hour12' ? Boolean(val) : key === 'fractionalSecondDigits' ? Number(val) : String(val);
+        }
+      }
+      autoZone = options.timeZone === undefined;
+    }
+    const normalizedArgs = options === undefined ? [locales] : [locales, options];
+    const instance = invokeNative(normalizedArgs);
+    const autoLocale = locales.length === 0;
     if (autoLocale || autoZone) {
       formats.set(instance, { locales, options, autoLocale, autoZone });
     }
     return instance;
   }
+
   function current(instance) {
     const state = formats.get(instance);
     if (!state) return instance;
@@ -204,79 +310,69 @@
     const zone = state.autoZone ? active.timeZone : undefined;
     if (!zone && (!state.autoLocale || !locale)) return instance;
     if (state.locale !== locale || state.zone !== zone) {
-      const options = zone ? Object.create(Object(state.options), { timeZone: { value: zone } }) : state.options;
-      state.formatter = new NativeFormat(locale, options);
+      let rebuildOptions = state.options;
+      if (zone) {
+        rebuildOptions = Object.assign(Object.create(null), state.options, { timeZone: zone });
+      }
+      state.formatter = new NativeFormat(locale, rebuildOptions);
       state.zone = zone;
       state.locale = locale;
     }
     return state.formatter;
   }
-  const proto = NativeFormat.prototype;
-  const format = Object.getOwnPropertyDescriptor(proto, 'format');
-  Object.defineProperty(proto, 'format', {
-    ...format,
-    get() {
-      const state = formats.get(this);
-      if (!state) return format.get.call(this);
-      return (state.bound ??= (date) => format.get.call(current(this))(date));
-    },
-  });
-  for (const name of ['formatToParts', 'formatRange', 'formatRangeToParts', 'resolvedOptions']) {
-    const method = proto[name];
-    if (method)
-      proto[name] = function (...args) {
-        return Reflect.apply(method, current(this), args);
-      };
-  }
-  Intl.DateTimeFormat = new Proxy(NativeFormat, {
-    apply: (target, receiver, args) => remember(Reflect.apply(target, receiver, args), args),
-    construct: (target, args, ctor) => remember(Reflect.construct(target, args, ctor), args),
-  });
 
-  function apply(detail) {
-    if (typeof detail !== 'string') return;
-    try {
-      const { locale, timeZone } = JSON.parse(detail);
-      const next = JSON.stringify({ timeZone, locale });
-      if (next === applied) return;
-      if (locale || timeZone) new NativeFormat(locale, { timeZone });
-      restore?.();
-      active = { locale, timeZone };
-      restore = installRegional(active);
-      applied = next;
-    } catch {
-      // Ignore malformed page events.
+  function installWindowDateTimeFormat() {
+    const undo = [];
+    function replaceDesc(target, key, desc) {
+      const original = Object.getOwnPropertyDescriptor(target, key);
+      if (!original?.configurable) return;
+      Object.defineProperty(target, key, { ...original, ...desc });
+      undo.push(() => {
+        const cur = Object.getOwnPropertyDescriptor(target, key);
+        if (cur?.configurable && cur.value === desc.value && cur.get === desc.get) {
+          Object.defineProperty(target, key, original);
+        }
+      });
     }
-  }
 
-  window.addEventListener('geoalign-regional', (event) => apply(event.detail));
-  // Inline frames have no response headers. Inherit only from a same-origin parent.
-  window.addEventListener('geoalign-inherit', (event) => {
-    if (event.detail && typeof event.detail === 'object') event.detail.value = applied;
-  });
-  const timing = performance.getEntriesByType('navigation')[0]?.serverTiming || [];
-  const marker = timing.findLast((item) => item.name === 'geoalign_region');
-  if (marker) {
-    const [timeZone, locale] = marker.description.split('|');
-    apply(JSON.stringify({ timeZone: timeZone || undefined, locale: locale || undefined }));
-  } else if (parent !== window && /^(about:|blob:)/.test(location.protocol)) {
-    try {
-      const detail = {};
-      parent.dispatchEvent(new CustomEvent('geoalign-inherit', { detail }));
-      apply(detail.value);
-    } catch {
-      // Sandboxed or cross-origin frames rely on their own isolated-world policy.
+    if (nativeFormatDesc?.get) {
+      const formatGetter = {
+        ['get format']() {
+          const state = formats.get(this);
+          if (!state) return nativeFormatDesc.get.call(this);
+          return (state.bound ??= { format: (date) => nativeFormatDesc.get.call(current(this))(date) }.format);
+        },
+      }['get format'];
+      replaceDesc(nativeFormatProto, 'format', { get: formatGetter });
     }
+
+    for (const name of ['formatToParts', 'formatRange', 'formatRangeToParts', 'resolvedOptions']) {
+      const origDesc = Object.getOwnPropertyDescriptor(nativeFormatProto, name);
+      if (!origDesc?.configurable || typeof origDesc.value !== 'function') continue;
+      const origMethod = origDesc.value;
+      const wrapped = {
+        [name](...args) {
+          return Reflect.apply(origMethod, current(this), args);
+        },
+      }[name];
+      if (wrapped.length !== origMethod.length) {
+        Object.defineProperty(wrapped, 'length', { value: origMethod.length, configurable: true });
+      }
+      replaceDesc(nativeFormatProto, name, { value: wrapped });
+    }
+
+    const proxy = new Proxy(NativeFormat, {
+      apply: (target, receiver, args) =>
+        constructTrackedFormat((normArgs) => Reflect.apply(target, receiver, normArgs), args),
+      construct: (target, args, ctor) =>
+        constructTrackedFormat((normArgs) => Reflect.construct(target, normArgs, ctor), args),
+    });
+    replaceDesc(Intl, 'DateTimeFormat', { value: proxy });
+
+    return () => {
+      while (undo.length) undo.pop()();
+    };
   }
-  // Return only the page's observable time zone and current offset to the popup.
-  const initial = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  window.addEventListener('geoalign-read-zone', () => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const offset = new Date().getTimezoneOffset();
-    window.dispatchEvent(
-      new CustomEvent('geoalign-zone-result', { detail: JSON.stringify({ zone, initial, offset }) }),
-    );
-  });
 
   // Dedicated workers run in a separate realm. Bootstrap only same-origin scripts on
   // documents where the browser has confirmed the absence of a CSP response header.
@@ -290,24 +386,51 @@
     }
   }
 
-  function wrapWorker() {
+  const timing = performance.getEntriesByType('navigation')[0]?.serverTiming || [];
+  const allowWorkers = !!(window.Worker && timing.some((entry) => entry.name === 'geoalign_worker'));
+  // Keep blob sources available across non-empty regional profile switches until revokeObjectURL or full deactivation.
+  const blobs = new Map();
+
+  function installWorkerHook() {
+    if (!allowWorkers) return () => {};
+    const undo = [];
+    function replaceDesc(target, key, value) {
+      const original = Object.getOwnPropertyDescriptor(target, key);
+      if (!original?.configurable) return;
+      Object.defineProperty(target, key, { ...original, value });
+      undo.push(() => {
+        const cur = Object.getOwnPropertyDescriptor(target, key);
+        if (cur?.configurable && cur.value === value) Object.defineProperty(target, key, original);
+      });
+    }
+
     const Original = window.Worker;
-    const create = URL.createObjectURL.bind(URL);
-    const revoke = URL.revokeObjectURL.bind(URL);
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    const create = origCreate.bind(URL);
+    const revoke = origRevoke.bind(URL);
     const bootstrap = installRegional.toString();
     const prepare = prepareWorker.toString();
-    // Keep blob sources available when callers revoke the original URL right after construction.
-    const blobs = new Map();
-    URL.createObjectURL = function (source) {
-      const url = create(source);
-      if (source instanceof Blob) blobs.set(url, source);
-      return url;
-    };
-    URL.revokeObjectURL = function (url) {
-      blobs.delete(String(url));
-      revoke(url);
-    };
-    window.Worker = new Proxy(Original, {
+
+    const createObjectURL = {
+      createObjectURL(source) {
+        const url = Reflect.apply(origCreate, URL, arguments);
+        if (source instanceof Blob) blobs.set(url, source);
+        return url;
+      },
+    }.createObjectURL;
+    const revokeObjectURL = {
+      revokeObjectURL(url) {
+        const result = Reflect.apply(origRevoke, URL, arguments);
+        blobs.delete(String(url));
+        return result;
+      },
+    }.revokeObjectURL;
+
+    replaceDesc(URL, 'createObjectURL', createObjectURL);
+    replaceDesc(URL, 'revokeObjectURL', revokeObjectURL);
+
+    const workerProxy = new Proxy(Original, {
       construct(target, args, ctor) {
         const [input, options] = args;
         const native = () => Reflect.construct(target, args, ctor);
@@ -315,10 +438,12 @@
           !applied ||
           applied === '{}' ||
           !input ||
+          isSecurityChallengeHost(location.hostname) ||
           document.querySelector('meta[http-equiv="Content-Security-Policy" i]')
         )
           return native();
         const url = new URL(input, document.baseURI);
+        if (isSecurityChallengeHost(url.hostname)) return native();
         const blob = blobs.get(url.href);
         if (url.origin !== location.origin || (!blob && !/^https?:$/.test(url.protocol))) return native();
         const module = options?.type === 'module';
@@ -348,6 +473,89 @@
         }
       },
     });
+    replaceDesc(window, 'Worker', workerProxy);
+
+    return () => {
+      while (undo.length) undo.pop()();
+    };
   }
-  if (window.Worker && timing.some((entry) => entry.name === 'geoalign_worker')) wrapWorker();
+
+  function apply(detail) {
+    if (typeof detail !== 'string') return;
+    try {
+      const { locale, timeZone } = JSON.parse(detail);
+      const next = JSON.stringify({ timeZone, locale });
+      if (next === applied) return;
+      if (locale || timeZone) new NativeFormat(locale, { timeZone });
+
+      profileRestore?.();
+      profileRestore = undefined;
+      active = { locale, timeZone };
+      applied = next;
+
+      // Leave all page built-ins 100% untouched when no regional override is active.
+      if (!locale && !timeZone) {
+        sessionRestore?.();
+        sessionRestore = undefined;
+        return;
+      }
+
+      if (!sessionRestore) {
+        const undoFormat = installWindowDateTimeFormat();
+        const undoWorker = installWorkerHook();
+        sessionRestore = () => {
+          blobs.clear();
+          undoWorker();
+          undoFormat();
+        };
+      }
+      profileRestore = installRegional(active);
+    } catch {
+      // Ignore malformed page events.
+    }
+  }
+
+  window.addEventListener('geoalign-regional', (event) => apply(event.detail));
+  // Inline frames have no response headers. Inherit only from a same-origin, non-opaque parent.
+  window.addEventListener('geoalign-inherit', (event) => {
+    if (event.detail && typeof event.detail === 'object') event.detail.value = applied;
+  });
+
+  const marker = timing.findLast((item) => item.name === 'geoalign_region');
+  if (marker) {
+    const [timeZone, locale] = marker.description.split('|');
+    if (timeZone || locale) {
+      apply(JSON.stringify({ timeZone: timeZone || undefined, locale: locale || undefined }));
+    }
+  } else if (
+    parent !== window &&
+    /^(about:|blob:)/.test(location.protocol) &&
+    window.origin &&
+    window.origin !== 'null'
+  ) {
+    try {
+      const detail = {};
+      parent.dispatchEvent(new CustomEvent('geoalign-inherit', { detail }));
+      if (detail.value) apply(detail.value);
+    } catch {
+      // Sandboxed or cross-origin frames rely on their own isolated-world policy.
+    }
+  }
+
+  // Capture page-observable startup time zone AFTER synchronous bootstrap so the underlying OS
+  // time zone is never exposed to page scripts via geoalign-zone-result.
+  const startedWithZone = Boolean(active.timeZone);
+  const startupZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  // Return only the page's observable time zone and current offset to the popup.
+  window.addEventListener('geoalign-read-zone', () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const offset = new Date().getTimezoneOffset();
+    const delayed = !startedWithZone && Boolean(active.timeZone) && zone !== startupZone;
+    const reportedInitial = startedWithZone ? startupZone : zone;
+    const payload = delayed
+      ? { zone, initial: reportedInitial, offset, delayed: true }
+      : { zone, initial: reportedInitial, offset };
+    window.dispatchEvent(new CustomEvent('geoalign-zone-result', { detail: JSON.stringify(payload) }));
+  });
 })();

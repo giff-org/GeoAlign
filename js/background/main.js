@@ -16,27 +16,90 @@
   });
 
   let storageMutationQueue = Promise.resolve();
+  let dnrSyncedWithRegexCheck = null;
+  let installedRulesSnapshot = null;
+  let installedRulesCanonical = null;
+
+  function canonicalizeDnrValue(value, key) {
+    if (Array.isArray(value)) {
+      if (key === 'resourceTypes') return [...value].sort();
+      return value.map((item) => canonicalizeDnrValue(item, ''));
+    }
+    if (value && typeof value === 'object') {
+      const sorted = {};
+      for (const prop of Object.keys(value).sort()) {
+        if (value[prop] !== undefined) {
+          sorted[prop] = canonicalizeDnrValue(value[prop], prop);
+        }
+      }
+      return sorted;
+    }
+    return value;
+  }
+
+  function canonicalizeDnrRules(rules) {
+    const ordered = Array.isArray(rules) ? [...rules].sort((a, b) => (a?.id || 0) - (b?.id || 0)) : [];
+    return JSON.stringify(canonicalizeDnrValue(ordered, 'rules'));
+  }
+
+  function languageInputsFingerprint(st) {
+    const merged = Util.getMergedDomainRules(st);
+    const domains = Object.keys(merged).sort(Util.compareRuleKeys);
+    const rulesDigest = domains.map((k) => [k, merged[k].mode, Util.resolveRuleRegional(st, merged[k])]);
+    return JSON.stringify({
+      paused: !!st.paused,
+      ruleMode: Util.VALID_RULE_MODES.includes(st.ruleMode) ? st.ruleMode : 'global',
+      globalRegional: Util.resolveEffectivePolicy(st, '').regional,
+      blacklist: Array.isArray(st.blacklistPatterns) ? st.blacklistPatterns : Util.DEFAULT_BLACKLIST_PATTERNS,
+      whitelist: Array.isArray(st.whitelistPatterns) ? st.whitelistPatterns : [],
+      rules: rulesDigest,
+    });
+  }
 
   function mutateStorage(mutator) {
     const mutation = storageMutationQueue.then(async function () {
       const st = await Browser.storage.get();
       const headers = Browser.languageRules;
-      const before = headers.rulesFor(st);
+      const beforeFp = languageInputsFingerprint(st);
       const result = await mutator(st);
       if (result?.error) return result;
-      const after = headers.rulesFor(st);
-      const changed = JSON.stringify(before) !== JSON.stringify(after);
-      if (changed) {
-        try {
-          await headers.replace(after);
-        } catch {
-          return { error: 'languageRulesFailed' };
+      const afterFp = languageInputsFingerprint(st);
+      const hasRegexCheck = typeof chrome.declarativeNetRequest?.isRegexSupported === 'function';
+      const needsCompile = dnrSyncedWithRegexCheck !== hasRegexCheck || beforeFp !== afterFp;
+
+      let previousRules = null;
+      let previousCanonical = null;
+      let after = null;
+      let afterCanonical = null;
+      let changed = false;
+      if (needsCompile) {
+        previousRules = installedRulesSnapshot ?? (await chrome.declarativeNetRequest.getDynamicRules());
+        previousCanonical = installedRulesCanonical ?? canonicalizeDnrRules(previousRules);
+        const compiled = await headers.compileFor(st);
+        if (compiled.unsupportedPatterns.length) st.dnrUnsupportedPatterns = compiled.unsupportedPatterns;
+        else delete st.dnrUnsupportedPatterns;
+        if (compiled.partialPatterns.length) st.dnrPartialPatterns = compiled.partialPatterns;
+        else delete st.dnrPartialPatterns;
+        after = compiled.rules;
+        afterCanonical = canonicalizeDnrRules(after);
+        changed = previousCanonical !== afterCanonical;
+        if (changed) {
+          try {
+            await headers.replace(after, previousRules);
+          } catch {
+            return { error: 'languageRulesFailed' };
+          }
         }
       }
       try {
         await Browser.storage.set(st);
+        if (needsCompile) {
+          installedRulesSnapshot = after;
+          installedRulesCanonical = afterCanonical;
+          dnrSyncedWithRegexCheck = hasRegexCheck;
+        }
       } catch (error) {
-        if (changed) await headers.replace(before);
+        if (changed && previousRules) await headers.replace(previousRules, after);
         throw error;
       }
       return result;
@@ -737,7 +800,29 @@
   function restoreLanguageRules() {
     storageMutationQueue = storageMutationQueue.then(async () => {
       const settings = await Browser.storage.get();
-      await Browser.languageRules.replace(Browser.languageRules.rulesFor(settings));
+      const hasRegexCheck = typeof chrome.declarativeNetRequest?.isRegexSupported === 'function';
+      const current = installedRulesSnapshot ?? (await chrome.declarativeNetRequest.getDynamicRules());
+      const currentCanonical = installedRulesCanonical ?? canonicalizeDnrRules(current);
+      const compiled = await Browser.languageRules.compileFor(settings);
+      const nextCanonical = canonicalizeDnrRules(compiled.rules);
+      if (currentCanonical !== nextCanonical) {
+        await Browser.languageRules.replace(compiled.rules, current);
+      }
+      installedRulesSnapshot = compiled.rules;
+      installedRulesCanonical = nextCanonical;
+      dnrSyncedWithRegexCheck = hasRegexCheck;
+      const prevUnsupported = JSON.stringify(settings.dnrUnsupportedPatterns || []);
+      const prevPartial = JSON.stringify(settings.dnrPartialPatterns || []);
+      if (
+        prevUnsupported !== JSON.stringify(compiled.unsupportedPatterns) ||
+        prevPartial !== JSON.stringify(compiled.partialPatterns)
+      ) {
+        if (compiled.unsupportedPatterns.length) settings.dnrUnsupportedPatterns = compiled.unsupportedPatterns;
+        else delete settings.dnrUnsupportedPatterns;
+        if (compiled.partialPatterns.length) settings.dnrPartialPatterns = compiled.partialPatterns;
+        else delete settings.dnrPartialPatterns;
+        await Browser.storage.set(settings);
+      }
     }).catch(() => console.warn('GeoAlign: unable to restore language rules'));
   }
   chrome.runtime.onInstalled.addListener(restoreLanguageRules);
@@ -745,7 +830,10 @@
 
   Browser.rpc.register('restoreDefaults', function () {
     const reset = storageMutationQueue.then(async function () {
-      await Browser.languageRules.replace([]);
+      await Browser.languageRules.replace([], installedRulesSnapshot);
+      installedRulesSnapshot = [];
+      installedRulesCanonical = canonicalizeDnrRules([]);
+      dnrSyncedWithRegexCheck = typeof chrome.declarativeNetRequest?.isRegexSupported === 'function';
       await Browser.storage.clear();
       if (chrome.storage.session) await writeLog();
       return await Browser.storage.get();

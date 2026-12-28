@@ -1,13 +1,20 @@
 (function () {
   const { Browser, Util, PostRPC, PlanarLaplace } = globalThis.LocationGuard;
 
+  if (!Browser.inDemo && typeof location !== 'undefined' && Util.isSecurityChallengeHost(location.hostname)) {
+    return;
+  }
+
   // Push only effective regional defaults, never the user's profile or rule list.
+  // Opaque-origin sandboxed frames (window.origin === 'null') receive no regional override.
   if (!Browser.inDemo && chrome.storage.local.onChanged) {
-    const policyUrl = /^(about:|blob:)/.test(location.protocol) ? window.origin : location.href;
+    const safeOrigin = window.origin && window.origin !== 'null' ? window.origin : '';
+    const policyUrl = /^(about:|blob:)/.test(location.protocol) ? safeOrigin : location.href;
     let revision = 0;
     let previous = '';
     function publish(settings) {
-      const detail = JSON.stringify(Util.resolveEffectivePolicy(settings, policyUrl).regional);
+      const regional = policyUrl ? Util.resolveEffectivePolicy(settings, policyUrl).regional : {};
+      const detail = JSON.stringify(regional);
       if (detail === previous) return;
       previous = detail;
       window.dispatchEvent(new CustomEvent('geoalign-regional', { detail }));
@@ -29,7 +36,8 @@
   var myUrl = Browser.inDemo ? '' : window.location.href;
   var callUrl = myUrl;
 
-  var rpc = new PostRPC('page-content', window, window, window.origin);
+  var rpcOrigin = window.origin && window.origin !== 'null' ? window.origin : '*';
+  var rpc = new PostRPC('page-content', window, window, rpcOrigin);
   rpc.register('getNoisyPosition', async function (options) {
     callUrl = myUrl;
     if (inFrame) {
@@ -169,9 +177,10 @@
         function receive(event) {
           if (typeof event.detail !== 'string' || event.detail.length > 512) return;
           try {
-            const {zone, initial, offset} = JSON.parse(event.detail);
+            const { zone, initial, offset, delayed } = JSON.parse(event.detail);
             if (typeof zone === 'string' && typeof initial === 'string' && Number.isFinite(offset)) {
-              result = {zone, initial, offset};
+              const effectiveInitial = delayed ? Intl.DateTimeFormat().resolvedOptions().timeZone : initial;
+              result = { zone, initial: effectiveInitial, offset };
             }
           } catch { /* Web content may also dispatch events. */ }
         }

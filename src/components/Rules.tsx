@@ -118,7 +118,7 @@ function FilterListPanel({ st, listType }: { st: Settings; listType: 'blacklist'
               <li key={pattern} className="row px-3 py-2 gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
                   <code className="font-mono text-xs sm:text-sm break-all">{pattern}</code>
-                  <PatternKindBadge pattern={pattern} />
+                  <PatternKindBadge pattern={pattern} st={st} />
                   {matched && (
                     <Badge className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100 text-[11px] px-1.5 py-0">
                       {t('patternMatchesTest')}
@@ -278,7 +278,7 @@ export function Rules({ st }: { st: Settings }) {
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="break-all">{host}</span>
-                        <PatternKindBadge pattern={host} />
+                        <PatternKindBadge pattern={host} st={st} isSiteRule />
                         {matched && (
                           <Badge className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100 text-[11px] px-1.5 py-0">
                             {t('patternMatchesTest')}

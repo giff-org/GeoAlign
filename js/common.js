@@ -247,7 +247,8 @@ globalThis.LocationGuard = (function () {
     PostRPC.prototype._sendMessage = function (message) {
       var temp = {};
       temp[this._ns] = message;
-      this._sendObj.postMessage(temp, this._targetOrigin);
+      var targetOrigin = !this._targetOrigin || this._targetOrigin === 'null' ? '*' : this._targetOrigin;
+      this._sendObj.postMessage(temp, targetOrigin);
     };
 
     PostRPC.prototype._receiveMessage = async function (event) {
@@ -396,6 +397,15 @@ globalThis.LocationGuard = (function () {
   var VALID_MODES = ['fixed', 'low', 'medium', 'high', 'real'];
   var VALID_RULE_MODES = ['global', 'blacklist', 'whitelist'];
   var DEFAULT_BLACKLIST_PATTERNS = Browser.storage._default.blacklistPatterns.slice();
+  var SECURITY_CHALLENGE_DOMAINS = [
+    'challenges.cloudflare.com',
+    'cloudflarechallenge.com',
+    'cloudflarecaptcha.com',
+    'hcaptcha.com',
+    'recaptcha.net',
+    'arkoselabs.com',
+    'funcaptcha.com',
+  ];
   var FORBIDDEN_KEYS = { __proto__: true, constructor: true, prototype: true };
   var regexCache = new Map();
 
@@ -630,67 +640,201 @@ globalThis.LocationGuard = (function () {
   function hexNibbleRange(lo, hi) {
     var hex = '0123456789abcdef';
     if (lo === hi) return hex[lo];
-    var out = '';
-    for (var i = lo; i <= hi; i++) out += hex[i];
-    return '[' + out + ']';
+    if (lo === 0 && hi === 15) return '[0-9a-f]';
+    if (lo === 1 && hi === 15) return '[1-9a-f]';
+    if (hi <= 9) return '[' + hex[lo] + '-' + hex[hi] + ']';
+    if (lo >= 10) return '[' + hex[lo] + '-' + hex[hi] + ']';
+    var digits = lo === 8 ? '89' : lo === 9 ? '9' : lo + '-9';
+    var letters = hi === 10 ? 'a' : 'a-' + hex[hi];
+    return '[' + digits + letters + ']';
   }
 
+  function hexGroupRangeRegex(lo, hi) {
+    if (lo === hi) return lo.toString(16);
+
+    // Compact RFC 5952 representation for [0, 2^b - 1] (valid canonical IPv6 groups have 1..4 hex digits and no leading zeros).
+    if (lo === 0) {
+      if (hi === 0xffff) return '[0-9a-f]+';
+      if (hi >= 0x1000) {
+        var top3 = hi >>> 12;
+        return top3 === 0xf ? '[0-9a-f]{1,4}' : hexNibbleRange(1, top3) + '?[0-9a-f]{1,3}';
+      }
+      if (hi >= 0x100) {
+        var top2 = hi >>> 8;
+        return top2 === 0xf ? '[0-9a-f]{1,3}' : hexNibbleRange(1, top2) + '?[0-9a-f]{1,2}';
+      }
+      if (hi >= 0x10) {
+        var top1 = hi >>> 4;
+        return top1 === 0xf ? '[0-9a-f]{1,2}' : hexNibbleRange(1, top1) + '?[0-9a-f]';
+      }
+      return hexNibbleRange(0, hi);
+    }
+
+    // When lo > 0 in a power-of-2 CIDR group [L, U], lo and hi always share the exact same hex digit width.
+    var width = hi.toString(16).length;
+    var part = '';
+    for (var d = width - 1; d >= 0; d--) {
+      var shift = d * 4;
+      part += hexNibbleRange((lo >>> shift) & 0xf, (hi >>> shift) & 0xf);
+    }
+    return part;
+  }
+
+  // Full RFC 5952 canonical IPv6 CIDR -> ultra-compact RE2 host compiler (<2KB RE2 memory for all /0../128).
   function ipv6CidrToHostRegex(ip, prefix) {
     if (prefix === 0) return '\\[[0-9a-f:.]+\\]';
     if (prefix === 128) {
-      var hexGroups = [];
-      for (var g = 0; g < 8; g++) {
-        hexGroups.push(Number((ip >> BigInt((7 - g) * 16)) & 0xffffn).toString(16));
-      }
-      var canon = canonicalIPv6(hexGroups.join(':'));
+      var canon = formatIPv6BigInt(ip);
       return canon ? '\\[' + escapeRegexLiteral(canon) + '\\]' : null;
     }
-    // Support RFC 5952 leading non-zero group prefixes cleanly (covers fc00::/7, fe80::/10, 2001:db8::/32, etc.).
-    var topGroup = Number((ip >> 112n) & 0xffffn);
-    var firstNibble = (topGroup >>> 12) & 0xf;
-    if (prefix <= 16) {
-      // Only when the top nibble cannot become 0 (otherwise RFC 5952 omits leading zeros).
-      var topMask = prefix === 0 ? 0 : (0xffff << (16 - prefix)) & 0xffff;
-      var topNet = topGroup & topMask;
-      if ((topNet >>> 12) === 0) return null;
-      var re = '';
-      for (var n = 0; n < 4; n++) {
-        var bits = Math.max(0, Math.min(4, prefix - n * 4));
-        var shift = (3 - n) * 4;
-        var nib = (topNet >>> shift) & 0xf;
-        if (bits === 4) re += nib.toString(16);
-        else if (bits === 0) re += '[0-9a-f]';
-        else re += hexNibbleRange(nib, nib + ((1 << (4 - bits)) - 1));
+
+    var mask = ((1n << BigInt(prefix)) - 1n) << BigInt(128 - prefix);
+    var net = ip & mask;
+    var bcast = net | ((1n << BigInt(128 - prefix)) - 1n);
+    var L = [];
+    var U = [];
+    for (var i = 0; i < 8; i++) {
+      var shift = BigInt((7 - i) * 16);
+      L.push(Number((net >> shift) & 0xffffn));
+      U.push(Number((bcast >> shift) & 0xffffn));
+    }
+
+    var m = Math.floor((prefix - 1) / 16);
+    var G = [];
+    for (var g = 0; g <= m; g++) {
+      G.push(hexGroupRangeRegex(L[g], U[g]));
+    }
+
+    // Compute mandatory zero-run lengths in 0..m to prune branches that RFC 5952 can never emit.
+    var mandatoryRuns = [];
+    var maxMandatoryRun = 0;
+    var rIdx = 0;
+    while (rIdx <= m) {
+      if (U[rIdx] === 0) {
+        var rEnd = rIdx + 1;
+        while (rEnd <= m && U[rEnd] === 0) rEnd++;
+        var rLen = rEnd - rIdx;
+        mandatoryRuns.push({ start: rIdx, end: rEnd, len: rLen });
+        if (rLen > maxMandatoryRun) maxMandatoryRun = rLen;
+        rIdx = rEnd;
+      } else {
+        rIdx++;
       }
-      return '\\[' + re + ':[^\\]]*\\]';
     }
-    if (firstNibble === 0) return null;
-    var fullGroups = Math.floor(prefix / 16);
-    var remBits = prefix % 16;
-    var groupParts = [];
-    for (var idx = 0; idx < fullGroups; idx++) {
-      var val = Number((ip >> BigInt((7 - idx) * 16)) & 0xffffn);
-      // Avoid ambiguity if a zero group might be compressed by '::'.
-      if (val === 0) return null;
-      groupParts.push(val.toString(16));
-    }
-    if (remBits > 0) {
-      var curGroup = Number((ip >> BigInt((7 - fullGroups) * 16)) & 0xffffn);
-      var gMask = (0xffff << (16 - remBits)) & 0xffff;
-      var gNet = curGroup & gMask;
-      if ((gNet >>> 12) === 0) return null;
-      var part = '';
-      for (var k = 0; k < 4; k++) {
-        var b = Math.max(0, Math.min(4, remBits - k * 4));
-        var sh = (3 - k) * 4;
-        var nb = (gNet >>> sh) & 0xf;
-        if (b === 4) part += nb.toString(16);
-        else if (b === 0) part += '[0-9a-f]';
-        else part += hexNibbleRange(nb, nb + ((1 << (4 - b)) - 1));
+
+    function canWinTie(s, minPossibleLen, maxPossibleLen) {
+      for (var k = 0; k < mandatoryRuns.length; k++) {
+        var run = mandatoryRuns[k];
+        if (run.end <= s && run.len >= maxPossibleLen) return false;
+        if (run.start > s && run.len > maxPossibleLen) return false;
       }
-      groupParts.push(part);
+      return maxPossibleLen >= 2 && minPossibleLen <= maxPossibleLen;
     }
-    return '\\[' + groupParts.join(':') + '(:|\\])[^\\]]*';
+
+    // Factor common leading non-zero constrained groups outside the alternation to minimize RE2 NFA states.
+    var allEightNonZero = m === 7;
+    if (allEightNonZero) {
+      for (var nz = 0; nz < 8; nz++) {
+        if (L[nz] === 0) {
+          allEightNonZero = false;
+          break;
+        }
+      }
+      if (allEightNonZero) return '\\[' + G.join(':') + '\\]';
+    }
+    var lead = 0;
+    while (lead < m && L[lead] > 0) lead++;
+    var leadPrefix = lead > 0 ? G.slice(0, lead).join(':') : '';
+
+    var relAlts = [];
+    function pushAlt(fullBranch) {
+      if (!leadPrefix) {
+        relAlts.push(fullBranch);
+      } else if (fullBranch.startsWith(leadPrefix + ':')) {
+        relAlts.push(fullBranch.slice(leadPrefix.length + 1));
+      } else {
+        relAlts.push(fullBranch);
+      }
+    }
+
+    // Family A: no '::' inside 0..m. Only reachable in RFC 5952 when no mandatory >=2 zero-run exists in 0..m,
+    // or when the unconstrained tail (length 7 - m) is long enough to hold a strictly longer zero-run.
+    if (maxMandatoryRun < 2 || 7 - m >= maxMandatoryRun + 1) {
+      if (m === 7) pushAlt(G.join(':'));
+      else pushAlt(G.join(':') + ':[^\\]]+');
+    }
+
+    // Maximal zero-capable spans starting at s <= m.
+    for (var s = lead; s <= m; s++) {
+      if (L[s] !== 0) continue;
+      if (s > 0 && U[s - 1] === 0) continue;
+
+      // 1. Spans ending at e strictly within 0..m (where e < m or U[m] > 0 and e === m when m === 7 etc.).
+      // Note: for all z < m, L[z] === 0 implies U[z] === 0, so the first index >= s with U[idx] > 0 is either <= m.
+      var firstNonMand = s;
+      while (firstNonMand <= m && U[firstNonMand] === 0) firstNonMand++;
+
+      var leftStr = s === 0 ? '' : G.slice(0, s).join(':');
+
+      if (firstNonMand < m || (firstNonMand === m && L[m] > 0)) {
+        // Zero run is strictly bounded at firstNonMand (because L[firstNonMand] > 0 cannot be zero!).
+        var fixedLen = firstNonMand - s;
+        if (fixedLen >= 2 && canWinTie(s, fixedLen, fixedLen)) {
+          var rightFixed = G.slice(firstNonMand, m + 1).join(':');
+          var remAfterM = 7 - m;
+          var tailFixed = remAfterM === 0
+            ? ''
+            : remAfterM === 1
+              ? ':[^:\\]]+'
+              : '(?::[^:\\]]+){' + remAfterM + '}';
+          pushAlt(leftStr + '::' + rightFixed + tailFixed);
+        }
+        continue;
+      }
+
+      // Now firstNonMand is either m (meaning L[m] === 0 && U[m] > 0) or m + 1 (meaning U[s..m] === 0).
+      if (firstNonMand === m) {
+        // L[s..m-1] = U[s..m-1] = 0, and group m has L[m] = 0, U[m] > 0.
+        // In any canonical WHATWG/RFC 5952 URL, '::' always compresses >= 2 zero groups.
+        if (m <= s + 1) {
+          if (canWinTie(s, 2, 8 - s)) {
+            pushAlt(leftStr + '::[^\\]]*');
+          }
+        } else {
+          // m >= s + 2: right-factor B1 (e = m, group m non-zero) and B2 (e >= m + 1, group m zero) into ONE branch!
+          if (canWinTie(s, m - s, 8 - s)) {
+            var k = 7 - m;
+            if (k === 0) {
+              pushAlt(leftStr + '::(?:' + G[7] + ')?');
+            } else if (k === 1) {
+              pushAlt(leftStr + '::(?:(?:' + G[m] + ':)?[^:\\]]+)?');
+            } else {
+              pushAlt(leftStr + '::(?:(?:' + G[m] + ':)?[^:\\]]+(?::[^:\\]]+){0,' + (k - 1) + '})?');
+            }
+          }
+        }
+      } else {
+        // firstNonMand === m + 1: all groups s..m are mandatory 0.
+        if (canWinTie(s, Math.max(2, m + 1 - s), 8 - s)) {
+          if (m <= s + 1) {
+            pushAlt(leftStr + '::[^\\]]*');
+          } else {
+            var maxRem = 7 - m;
+            var rightTail = maxRem === 0
+              ? ''
+              : maxRem === 1
+                ? '(?:[^:\\]]+)?'
+                : '(?:[^:\\]]+(?::[^:\\]]+){0,' + (maxRem - 1) + '})?';
+            pushAlt(leftStr + '::' + rightTail);
+          }
+        }
+      }
+    }
+
+    if (!leadPrefix) {
+      return '\\[' + (relAlts.length === 1 ? relAlts[0] : '(?:' + relAlts.join('|') + ')') + '\\]';
+    }
+    return '\\[' + leadPrefix + ':' + (relAlts.length === 1 ? relAlts[0] : '(?:' + relAlts.join('|') + ')') + '\\]';
   }
 
   function hasWildcardChars(str) {
@@ -724,190 +868,850 @@ globalThis.LocationGuard = (function () {
     return out;
   }
 
+  // Compile a normalized wildcard host glob into an RE2 authority-host pattern that strictly separates
+  // the stripped hostname (whose final character is never '.') from any optional trailing FQDN dot '\.?'.
+  // Unbracketed hex+wildcard globs (e.g. '*1', '*', '2001*') also cover bracketed IPv6 URLs in DNR.
+  function compileWildcardHostForDnr(glob, isBracketed) {
+    if (isBracketed || glob.indexOf(':') >= 0) {
+      return '\\[' + globToRegexSource(glob, '[^/\\]]') + '\\]';
+    }
+    var dnsBranch;
+    if (glob.endsWith('?')) {
+      dnsBranch = globToRegexSource(glob.slice(0, -1), '[^/:]') + '[^./:]\\.?';
+    } else if (glob.endsWith('*')) {
+      var idx = glob.length - 1;
+      var qCount = 0;
+      while (idx > 0 && glob[idx - 1] === '?') {
+        qCount++;
+        idx--;
+      }
+      var prefix = glob.slice(0, idx);
+      var prefixRe = globToRegexSource(prefix, '[^/:]');
+      var nonEmptyTail = '[^/:]'.repeat(Math.max(0, qCount - 1)) + '[^/:]*[^./:]';
+      if (qCount === 0 && prefix.length > 0 && !prefix.endsWith('.')) {
+        dnsBranch = prefixRe + '(?:' + nonEmptyTail + ')?\\.?';
+      } else {
+        dnsBranch = prefixRe + nonEmptyTail + '\\.?';
+      }
+    } else {
+      dnsBranch = globToRegexSource(glob, '[^/:]') + '\\.?';
+    }
+    if (!/[^0-9a-f*?]/i.test(glob)) {
+      return '(?:' + dnsBranch + '|\\[' + globToRegexSource(glob, '[^/\\]]') + '\\])';
+    }
+    return dnsBranch;
+  }
+
+  function isValidPortNumber(portStr) {
+    if (!/^[1-9]\d{0,4}$/.test(portStr)) return false;
+    var num = Number(portStr);
+    return num >= 1 && num <= 65535;
+  }
+
+  function formatConcreteHostPort(hostname, ipv6, port) {
+    if (ipv6 !== null) {
+      return port ? '[' + hostname + ']:' + port : hostname;
+    }
+    return port ? hostname + ':' + port : hostname;
+  }
+
+  // Strictly parse a bare concrete authority (host, host:port, ipv4[:port], ipv6, [ipv6][:port]).
+  // Never strips explicit default ports like :443 or :80, and never accepts paths, CIDRs, or wildcards.
+  function parseHostAuthority(input) {
+    var raw = String(input || '').trim();
+    if (!raw || /[\\\s/?#*@%]/.test(raw) || raw.indexOf('://') >= 0) return null;
+
+    var firstColon = raw.indexOf(':');
+    var lastColon = raw.lastIndexOf(':');
+
+    // 1. Unbracketed IPv6 literal (multiple colons, no port)
+    if (!raw.startsWith('[') && firstColon >= 0 && firstColon !== lastColon) {
+      var canonBare = canonicalIPv6(raw);
+      if (!canonBare) return null;
+      return {
+        hostname: canonBare,
+        port: '',
+        host: canonBare,
+        ipv4: null,
+        ipv6: parseIPv6(canonBare),
+      };
+    }
+
+    // 2. Bracketed IPv6 literal with optional :port
+    if (raw.startsWith('[')) {
+      var match = /^\[([^\]]+)\](?::([^\]]+))?$/.exec(raw);
+      if (!match) return null;
+      var v6Port = match[2] || '';
+      if (v6Port && !isValidPortNumber(v6Port)) return null;
+      var canonBracket = canonicalIPv6(match[1]);
+      if (!canonBracket) return null;
+      var v6Val = parseIPv6(canonBracket);
+      return {
+        hostname: canonBracket,
+        port: v6Port,
+        host: formatConcreteHostPort(canonBracket, v6Val, v6Port),
+        ipv4: null,
+        ipv6: v6Val,
+      };
+    }
+
+    // 3. Domain or IPv4 with optional :port (validate host alone so explicit :80 / :443 are preserved idempotently)
+    var hostPart = raw;
+    var port = '';
+    if (firstColon >= 0) {
+      if (firstColon === 0 || firstColon !== lastColon) return null;
+      hostPart = raw.slice(0, firstColon);
+      port = raw.slice(firstColon + 1);
+      if (!isValidPortNumber(port)) return null;
+    }
+    if (!hostPart || hostPart.indexOf('..') >= 0) return null;
+    hostPart = hostPart.replace(/\.$/, '');
+    if (!hostPart) return null;
+    try {
+      var parsed = new URL('http://' + hostPart);
+      var hostname = parsed.hostname.replace(/\.$/, '');
+      if (!hostname || hostname.indexOf('..') >= 0 || FORBIDDEN_KEYS[hostname] || /[*%?]/.test(hostname)) {
+        return null;
+      }
+      var ipv4 = parseIPv4(hostname);
+      return {
+        hostname: hostname,
+        port: port,
+        host: formatConcreteHostPort(hostname, null, port),
+        ipv4: ipv4,
+        ipv6: null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // Strictly parse a concrete http:// or https:// URL without accepting wildcards.
+  function parseConcreteUrl(input) {
+    var raw = String(input || '').trim();
+    if (!raw || /[\\\s]/.test(raw) || !/^https?:\/\//i.test(raw)) return null;
+    var afterScheme = raw.slice(raw.indexOf('://') + 3);
+    var authEnd = afterScheme.search(/[/?#]/);
+    var rawAuthority = authEnd >= 0 ? afterScheme.slice(0, authEnd) : afterScheme;
+    if (!rawAuthority || /[*?@%]/.test(rawAuthority)) return null;
+
+    try {
+      var parsed = new URL(raw);
+      if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) return null;
+      if (parsed.hostname.indexOf('..') >= 0) return null;
+      var rawHost = parsed.hostname.replace(/\.$/, '');
+      if (!rawHost || FORBIDDEN_KEYS[rawHost] || /[*%?]/.test(rawHost)) return null;
+      var port = parsed.port || '';
+      var hostname = rawHost;
+      var ipv4 = null;
+      var ipv6 = null;
+      if (rawHost.startsWith('[') && rawHost.endsWith(']')) {
+        hostname = rawHost.slice(1, -1);
+        ipv6 = parseIPv6(hostname);
+        if (ipv6 === null) return null;
+      } else {
+        ipv4 = parseIPv4(hostname);
+      }
+      return {
+        url: parsed.href,
+        hostname: hostname,
+        port: port,
+        host: formatConcreteHostPort(hostname, ipv6, port),
+        ipv4: ipv4,
+        ipv6: ipv6,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function isUrlRegexBody(body) {
+    return /:(?:\\\/|\/){2}/.test(body);
+  }
+
+  function endsWithUnescapedDollar(str) {
+    if (!str.endsWith('$')) return false;
+    var backslashes = 0;
+    for (var i = str.length - 2; i >= 0 && str[i] === '\\'; i--) backslashes++;
+    return backslashes % 2 === 0;
+  }
+
+  function splitTopLevelRegexAlternation(body) {
+    var parts = [];
+    var depth = 0;
+    var inClass = false;
+    var start = 0;
+    for (var i = 0; i < body.length; i++) {
+      var ch = body[i];
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (inClass) {
+        if (ch === ']') inClass = false;
+        continue;
+      }
+      if (ch === '[') {
+        inClass = true;
+        if (body[i + 1] === '^') i++;
+        if (body[i + 1] === ']') i++;
+      } else if (ch === '(') {
+        depth++;
+      } else if (ch === ')' && depth > 0) {
+        depth--;
+      } else if (ch === '|' && depth === 0) {
+        parts.push(body.slice(start, i));
+        start = i + 1;
+      }
+    }
+    parts.push(body.slice(start));
+    return parts;
+  }
+
+  // Minimal, zero-ambiguity DNR RE2 subset validator:
+  // Util.matchPattern natively evaluates all valid JS RegExps for Geolocation & page-level Regional hooks.
+  // For Chrome declarativeNetRequest (DNR) HTTP headers, only compile patterns whose JS and RE2 URL semantics
+  // are provably 1:1 without complex rewriting; all other regexes degrade cleanly to dnrUnsupportedPatterns.
+  function isSimpleRe2AsciiRegex(body, flags) {
+    if (flags !== '' && flags !== 'i') return false;
+    if (!body || body.length > 2048 || /[^\x20-\x7e]/.test(body) || body.indexOf('#') >= 0) return false;
+    var inClass = false;
+    for (var i = 0; i < body.length; i++) {
+      var ch = body[i];
+      if (ch === '\\') {
+        var next = body[i + 1];
+        if (!next) return false;
+        if (/^[A-Za-z0-9]$/.test(next) && !/^[dDwWbB]$/.test(next)) return false;
+        i++;
+        continue;
+      }
+      if (inClass) {
+        if (ch === '[') return false;
+        if (ch === ']') inClass = false;
+        continue;
+      }
+      if (ch === '[') {
+        inClass = true;
+        if (body[i + 1] === '^') i++;
+        if (body[i + 1] === ']') i++;
+      } else if (ch === '(' && body[i + 1] === '?' && body[i + 2] !== ':') {
+        return false;
+      } else if (ch === '{') {
+        var qm = /^\{(\d+)(?:,(\d*))?\}/.exec(body.slice(i));
+        if (!qm) return false;
+        if (Number(qm[1]) > 1000 || (qm[2] && Number(qm[2]) > 1000)) return false;
+      }
+    }
+    return !inClass;
+  }
+
+  function subBranchesCanEndWithDot(branches) {
+    for (var b = 0; b < branches.length; b++) {
+      var items = branches[b];
+      for (var k = items.length - 1; k >= 0; k--) {
+        if (items[k].canDot) return true;
+        var itemRe = getCachedRegExp('^(?:' + items[k].atomRaw + items[k].quant + ')$', '');
+        if (itemRe && !itemRe.test('')) break;
+      }
+    }
+    return false;
+  }
+
+  function scanSafeRegexItems(expr, digitsOnly) {
+    if (!expr || expr.length > 1024) return null;
+    var rawBranches = splitTopLevelRegexAlternation(expr);
+    var parsedBranches = [];
+
+    for (var b = 0; b < rawBranches.length; b++) {
+      var br = rawBranches[b];
+      if (!br) return null;
+      var items = [];
+      var i = 0;
+      while (i < br.length) {
+        var ch = br[i];
+        var atomRaw = '';
+        var canDot = false;
+
+        if (ch === '\\') {
+          var next = br[i + 1];
+          if (!next) return null;
+          if (digitsOnly) {
+            if (next !== 'd') return null;
+          } else if (next !== '.' && next !== 'd' && next !== 'w' && next !== '-') {
+            return null;
+          }
+          canDot = next === '.';
+          atomRaw = '\\' + next;
+          i += 2;
+        } else if (ch === '[') {
+          if (br[i + 1] === '^') return null;
+          var j = i + 1;
+          while (j < br.length && br[j] !== ']') {
+            if (br[j] === '\\') {
+              var clsEsc = br[j + 1];
+              if (clsEsc !== '-' && (digitsOnly || clsEsc !== '.')) return null;
+              j += 2;
+            } else {
+              if (digitsOnly ? !/^[0-9-]$/.test(br[j]) : !/^[A-Za-z0-9._-]$/.test(br[j])) return null;
+              j++;
+            }
+          }
+          if (j >= br.length || j === i + 1) return null;
+          atomRaw = br.slice(i, j + 1);
+          var clsRe = getCachedRegExp('^' + atomRaw + '$', '');
+          if (!clsRe) return null;
+          for (var cp = 32; cp <= 126; cp++) {
+            var chSample = String.fromCharCode(cp);
+            if (clsRe.test(chSample) && !(digitsOnly ? /^[0-9]$/.test(chSample) : /^[A-Za-z0-9._-]$/.test(chSample))) {
+              return null;
+            }
+          }
+          canDot = !digitsOnly && clsRe.test('.');
+          i = j + 1;
+        } else if (ch === '(') {
+          var innerOffset = 1;
+          if (br[i + 1] === '?') {
+            if (br[i + 2] !== ':') return null;
+            innerOffset = 3;
+          }
+          var depth = 1;
+          var g = i + innerOffset;
+          var inCls = false;
+          while (g < br.length && depth > 0) {
+            if (br[g] === '\\') {
+              g += 2;
+              continue;
+            }
+            if (inCls) {
+              if (br[g] === ']') inCls = false;
+              g++;
+              continue;
+            }
+            if (br[g] === '[') inCls = true;
+            else if (br[g] === '(') depth++;
+            else if (br[g] === ')') {
+              depth--;
+              if (depth === 0) break;
+            }
+            g++;
+          }
+          if (depth !== 0) return null;
+          var groupInner = br.slice(i + innerOffset, g);
+          var subBranches = scanSafeRegexItems(groupInner, digitsOnly);
+          if (!subBranches) return null;
+          canDot = !digitsOnly && subBranchesCanEndWithDot(subBranches);
+          atomRaw = br.slice(i, g + 1);
+          i = g + 1;
+        } else if (digitsOnly ? /^[0-9]$/.test(ch) : /^[A-Za-z0-9_-]$/.test(ch)) {
+          atomRaw = ch;
+          i++;
+        } else {
+          return null;
+        }
+
+        var quant = '';
+        if (i < br.length) {
+          var qc = br[i];
+          if (qc === '?' || qc === '*' || qc === '+') {
+            quant = qc;
+            i++;
+          } else if (qc === '{') {
+            var qm = /^\{(\d+)(?:,(\d*))?\}/.exec(br.slice(i));
+            if (!qm) return null;
+            var qMin = Number(qm[1]);
+            var qMax = qm[2] === undefined ? qMin : qm[2] === '' ? Infinity : Number(qm[2]);
+            if (qMax === 0 || qMin > 1000 || (Number.isFinite(qMax) && (qMax > 1000 || qMax < qMin))) return null;
+            quant = qm[0];
+            i += qm[0].length;
+          }
+          if (quant && br[i] === '?') {
+            quant += '?';
+            i++;
+          }
+          if (/[?*+{]/.test(br[i] || '')) return null;
+        }
+
+        items.push({ atomRaw: atomRaw, quant: quant, canDot: canDot });
+      }
+      parsedBranches.push(items);
+    }
+
+    return parsedBranches;
+  }
+
+  function isValidSafeDnsHostRegex(expr, flags) {
+    var branches = scanSafeRegexItems(expr, false);
+    if (!branches || subBranchesCanEndWithDot(branches)) return false;
+    var re = getCachedRegExp('^(?:' + expr + ')$', flags);
+    return !!(re && !re.test(''));
+  }
+
+  function isValidSafePortRegex(expr) {
+    var branches = scanSafeRegexItems(expr, true);
+    if (!branches) return false;
+    var re = getCachedRegExp('^(?:' + expr + ')$', '');
+    return !!(re && !re.test(''));
+  }
+
+  function splitSafeAnchoredHostRegexBranch(alt, flags) {
+    if (!alt.startsWith('^') || !endsWithUnescapedDollar(alt)) return null;
+    var inner = alt.slice(1, -1);
+    if (!inner) return null;
+
+    var colonIdx = -1;
+    var depth = 0;
+    var inClass = false;
+    for (var i = 0; i < inner.length; i++) {
+      var ch = inner[i];
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (inClass) {
+        if (ch === ']') inClass = false;
+        else if (ch === ':') return null;
+        continue;
+      }
+      if (ch === '[') inClass = true;
+      else if (ch === '(') depth++;
+      else if (ch === ')') {
+        depth--;
+        if (depth < 0) return null;
+      } else if (ch === ':') {
+        if (depth > 0 && inner.slice(i - 2, i + 1) === '(?:') continue;
+        if (depth > 0 || colonIdx >= 0) return null;
+        colonIdx = i;
+      }
+    }
+    if (depth !== 0 || inClass) return null;
+
+    var hostExpr = colonIdx >= 0 ? inner.slice(0, colonIdx) : inner;
+    var portExpr = colonIdx >= 0 ? inner.slice(colonIdx + 1) : '';
+    if (!isValidSafeDnsHostRegex(hostExpr, flags)) return null;
+    if (colonIdx >= 0 && !isValidSafePortRegex(portExpr)) return null;
+    return { hostExpr: hostExpr, portExpr: portExpr };
+  }
+
+  function compileHostRegexToDnr(body, flags) {
+    if (flags !== '' && flags !== 'i') return null;
+    var rawAlts = splitTopLevelRegexAlternation(body);
+    var compiledAlts = [];
+    for (var a = 0; a < rawAlts.length; a++) {
+      var parsed = splitSafeAnchoredHostRegexBranch(rawAlts[a], flags);
+      if (!parsed) return null;
+      var portSuffix = parsed.portExpr ? ':(?:' + parsed.portExpr + ')' : '(:[0-9]+)?';
+      compiledAlts.push('(?:' + parsed.hostExpr + ')\\.?' + portSuffix);
+    }
+    if (!compiledAlts.length) return null;
+    return '^https?://' + (compiledAlts.length === 1 ? compiledAlts[0] : '(?:' + compiledAlts.join('|') + ')') + '/';
+  }
+
+  // Unified pattern AST parser used by normalization, classification, matching, and DNR intersection.
+  function parseRulePattern(input) {
+    var raw = String(input || '').trim();
+    if (!raw) return null;
+
+    // 1. Regular expression: /pattern/ or /pattern/iu
+    if (raw.startsWith('/')) {
+      var rx = parseRegexPattern(raw);
+      if (!rx) return null;
+      return {
+        kind: 'regex',
+        normalized: rx.normalized,
+        body: rx.body,
+        flags: rx.flags,
+        isUrl: isUrlRegexBody(rx.body),
+      };
+    }
+
+    if (/[\\\s]/.test(raw)) return null;
+
+    // 2. IPv4 or IPv6 CIDR range: e.g. 192.168.0.0/16, 127.0.0.0/8, fc00::/7, 2001:db8::/64
+    if (raw.indexOf('://') < 0 && raw.indexOf('/') > 0 && !hasWildcardChars(raw)) {
+      var cidr = parseCidrPattern(raw);
+      if (cidr) {
+        return {
+          kind: 'cidr',
+          normalized: cidr.normalized,
+          version: cidr.version,
+          ip: cidr.ip,
+          prefix: cidr.prefix,
+        };
+      }
+      var slashIdx = raw.indexOf('/');
+      var beforeSlash = raw.slice(0, slashIdx);
+      var afterSlash = raw.slice(slashIdx + 1);
+      if (
+        parseIPv4(beforeSlash) !== null ||
+        parseIPv6(beforeSlash) !== null ||
+        /^[0-9.:[\]]+$/.test(beforeSlash) ||
+        (afterSlash && afterSlash.indexOf('/') < 0 && /^\d+$/.test(afterSlash))
+      ) {
+        return null;
+      }
+    }
+
+    // 3. Wildcard host pattern: *.example.com, 127.*, *.google.*, api-*.example.com, *example.com
+    if (hasWildcardChars(raw)) {
+      var candidate = raw;
+      if (candidate.indexOf('://') >= 0) {
+        if (!/^https?:\/\//i.test(candidate)) return null;
+        candidate = candidate.replace(/^https?:\/\//i, '');
+      }
+      var cut = candidate.search(/[\/#]/);
+      if (cut >= 0) candidate = candidate.slice(0, cut);
+      if (!candidate || /[@%]/.test(candidate)) return null;
+      candidate = candidate.toLowerCase().replace(/\*+/g, '*');
+      var split = splitPatternPort(candidate);
+      if (split.host.indexOf('..') >= 0) return null;
+      var hostPart = split.host.replace(/\.$/, '');
+      var portPart = split.port;
+      if (!hostPart || hostPart.indexOf('..') >= 0 || FORBIDDEN_KEYS[hostPart]) return null;
+      if (!/[a-z0-9]/.test(hostPart)) return null;
+      if (!/^[a-z0-9.*?:\[\]-]+$/.test(hostPart)) return null;
+      if (hostPart.startsWith('*.')) {
+        var subSuffix = hostPart.slice(2);
+        if (!subSuffix || subSuffix.startsWith('.')) return null;
+      }
+      if (portPart && !/^[0-9*?]+$/.test(portPart)) return null;
+      if (portPart && /^\d+$/.test(portPart) && !isValidPortNumber(portPart)) return null;
+      var rebuilt = split.isBracketed ? '[' + hostPart + ']' : hostPart;
+      var normWild = portPart ? rebuilt + ':' + portPart : rebuilt;
+      var subdomainOf =
+        !split.isBracketed && hostPart.startsWith('*.') && !hasWildcardChars(hostPart.slice(2))
+          ? hostPart.slice(2)
+          : null;
+      return {
+        kind: 'wildcard',
+        normalized: normWild,
+        host: hostPart,
+        port: portPart,
+        isBracketed: split.isBracketed,
+        subdomainOf: subdomainOf,
+      };
+    }
+
+    // 4. Concrete URL or bare host[:port] / IP
+    var concrete = null;
+    if (raw.indexOf('://') >= 0) {
+      concrete = parseConcreteUrl(raw);
+    } else if (raw.indexOf('/') >= 0 || raw.indexOf('#') >= 0) {
+      var authCut = raw.search(/[\/#]/);
+      concrete = parseHostAuthority(raw.slice(0, authCut));
+    } else {
+      concrete = parseHostAuthority(raw);
+    }
+    if (!concrete) return null;
+    return {
+      kind: 'host',
+      normalized: concrete.host,
+      hostname: concrete.hostname,
+      port: concrete.port,
+      ipv4: concrete.ipv4,
+      ipv6: concrete.ipv6,
+    };
+  }
+
+  function matchWildcardHostOnly(wildNode, hostname, isIpv6) {
+    if (wildNode.isBracketed && !isIpv6) return false;
+    if (wildNode.subdomainOf) {
+      return !isIpv6 && hostname.length > wildNode.subdomainOf.length + 1 && hostname.endsWith('.' + wildNode.subdomainOf);
+    }
+    var re = getCachedRegExp('^' + globToRegexSource(wildNode.host, '.') + '$', 'i');
+    return !!(re && re.test(hostname));
+  }
+
+  function intersectPortSpecs(p1, p2) {
+    if (!p1 && !p2) return { status: 'ok', port: '', regex: '(:[0-9]+)?' };
+    if (!p1) return { status: 'ok', port: p2, regex: ':' + globToRegexSource(p2, '[0-9]') };
+    if (!p2) return { status: 'ok', port: p1, regex: ':' + globToRegexSource(p1, '[0-9]') };
+    var w1 = hasWildcardChars(p1);
+    var w2 = hasWildcardChars(p2);
+    if (!w1 && !w2) {
+      return p1 === p2 ? { status: 'ok', port: p1, regex: ':' + escapeRegexLiteral(p1) } : { status: 'disjoint' };
+    }
+    if (!w1 && w2) {
+      var re2 = getCachedRegExp('^' + globToRegexSource(p2, '[0-9]') + '$', '');
+      return re2 && re2.test(p1) ? { status: 'ok', port: p1, regex: ':' + escapeRegexLiteral(p1) } : { status: 'disjoint' };
+    }
+    if (w1 && !w2) {
+      var re1 = getCachedRegExp('^' + globToRegexSource(p1, '[0-9]') + '$', '');
+      return re1 && re1.test(p2) ? { status: 'ok', port: p2, regex: ':' + escapeRegexLiteral(p2) } : { status: 'disjoint' };
+    }
+    return { status: 'unsupported' };
+  }
+
+  function globFixedAffixes(glob) {
+    var firstWild = glob.search(/[*?]/);
+    if (firstWild < 0) return { prefix: glob, suffix: glob };
+    var lastWild = Math.max(glob.lastIndexOf('*'), glob.lastIndexOf('?'));
+    return { prefix: glob.slice(0, firstWild), suffix: glob.slice(lastWild + 1) };
+  }
+
+  function sanitizeUrlRegexForRe2(body, flags) {
+    return isSimpleRe2AsciiRegex(body, flags) ? body : null;
+  }
+
+  // Prove whether each top-level branch of a URL regex is start-anchored ('^http(s)://') to a concrete
+  // literal authority whose '/' separator is consumed at least once.
+  function parseUrlRegexBranches(body, flags) {
+    var rawAlts = splitTopLevelRegexAlternation(body);
+    var branches = [];
+    if (!isSimpleRe2AsciiRegex(body, flags)) {
+      for (var u = 0; u < rawAlts.length; u++) branches.push({ proven: false, raw: rawAlts[u] });
+      return branches;
+    }
+    var caseSensitive = flags.indexOf('i') < 0;
+
+    for (var b = 0; b < rawAlts.length; b++) {
+      var alt = rawAlts[b];
+      var prefixMatch = /^\^(https?\??):(?:\\\/|\/){2}/i.exec(alt);
+      if (!prefixMatch || (caseSensitive && prefixMatch[1] !== prefixMatch[1].toLowerCase())) {
+        branches.push({ proven: false, raw: alt });
+        continue;
+      }
+      var schemeSpec = prefixMatch[1].toLowerCase();
+      var pos = prefixMatch[0].length;
+      var authLiteral = '';
+      var terminated = false;
+      var sepLen = 0;
+      var validAuth = true;
+
+      while (pos < alt.length) {
+        var ch = alt[pos];
+        if (ch === '\\') {
+          var nextCh = alt[pos + 1];
+          if (nextCh === '/') {
+            terminated = true;
+            sepLen = 2;
+            break;
+          }
+          if (nextCh === '.' || nextCh === ':' || nextCh === '-' || nextCh === '[' || nextCh === ']') {
+            authLiteral += nextCh;
+            pos += 2;
+            continue;
+          }
+          validAuth = false;
+          break;
+        }
+        if (ch === '/') {
+          terminated = true;
+          sepLen = 1;
+          break;
+        }
+        if (ch === '[' && alt[pos + 2] === ']' && !/[\^\\-]/.test(alt[pos + 1] || '')) {
+          var single = alt[pos + 1];
+          if (single === '/') {
+            terminated = true;
+            sepLen = 3;
+            break;
+          }
+          if (!/^[A-Za-z0-9._:-]$/.test(single)) {
+            validAuth = false;
+            break;
+          }
+          authLiteral += single;
+          pos += 3;
+          continue;
+        }
+        if (!/^[A-Za-z0-9_:-]$/.test(ch)) {
+          validAuth = false;
+          break;
+        }
+        authLiteral += ch;
+        pos++;
+      }
+
+      if (terminated) {
+        var afterSep = alt.slice(pos + sepLen);
+        if (afterSep[0] === '?' || afterSep[0] === '*') {
+          terminated = false;
+        } else if (afterSep[0] === '{') {
+          var qm = /^\{(\d+)(?:,\d*)?\}/.exec(afterSep);
+          if (!qm || Number(qm[1]) < 1) terminated = false;
+        }
+      }
+
+      if (!validAuth || !terminated || !authLiteral || (caseSensitive && authLiteral !== authLiteral.toLowerCase())) {
+        branches.push({ proven: false, raw: alt });
+        continue;
+      }
+
+      var concrete =
+        schemeSpec === 'https'
+          ? parseConcreteUrl('https://' + authLiteral + '/')
+          : schemeSpec === 'http'
+            ? parseConcreteUrl('http://' + authLiteral + '/')
+            : parseHostAuthority(authLiteral);
+      if (!concrete) {
+        branches.push({ proven: false, raw: alt });
+        continue;
+      }
+
+      var branchRe = getCachedRegExp(alt, flags);
+      var probeScheme = schemeSpec === 'http' ? 'http' : 'https';
+      var probeHost = concrete.ipv6 !== null ? '[' + concrete.hostname + ']' : concrete.hostname;
+      if (
+        !branchRe ||
+        (concrete.ipv6 === null && branchRe.test(probeScheme + '://' + probeHost + '.invalid/')) ||
+        (concrete.port && branchRe.test(probeScheme + '://' + probeHost + ':' + concrete.port + '9/'))
+      ) {
+        branches.push({ proven: false, raw: alt });
+        continue;
+      }
+
+      branches.push({ proven: true, authority: concrete, raw: alt });
+    }
+
+    return branches;
+  }
+
+  function intersectUrlRegexWithHostPattern(urlRxNode, hostPatternNode) {
+    var branches = parseUrlRegexBranches(urlRxNode.body, urlRxNode.flags);
+    var kept = [];
+    for (var i = 0; i < branches.length; i++) {
+      var br = branches[i];
+      if (!br.proven) return { status: 'unsupported', filter: null };
+      if (Util.matchPattern(hostPatternNode.normalized, br.authority.host)) {
+        kept.push(br.raw);
+      }
+    }
+    if (!kept.length) return { status: 'disjoint', filter: null };
+    return {
+      status: 'ok',
+      filter: {
+        regexFilter: kept.length === 1 ? kept[0] : '(?:' + kept.join('|') + ')',
+        isUrlFilterCaseSensitive: urlRxNode.flags.indexOf('i') < 0,
+      },
+    };
+  }
+
+  var dnrIntersectCache = new Map();
+
   var Util = {
     DEFAULT_BLACKLIST_PATTERNS: DEFAULT_BLACKLIST_PATTERNS,
+    SECURITY_CHALLENGE_DOMAINS: SECURITY_CHALLENGE_DOMAINS,
     VALID_RULE_MODES: VALID_RULE_MODES,
+    isSecurityChallengeHost: function (hostOrUrl) {
+      var raw = String(hostOrUrl || '').trim().toLowerCase();
+      if (!raw || raw === 'null') return false;
+      var host = raw;
+      if (raw.indexOf('://') >= 0) {
+        try {
+          host = new URL(raw).hostname.toLowerCase();
+        } catch {
+          return false;
+        }
+      } else {
+        host = splitPatternPort(raw).host;
+      }
+      host = host.replace(/\.$/, '');
+      if (!host) return false;
+      for (var i = 0; i < SECURITY_CHALLENGE_DOMAINS.length; i++) {
+        var domain = SECURITY_CHALLENGE_DOMAINS[i];
+        if (host === domain || host.endsWith('.' + domain)) return true;
+      }
+      return false;
+    },
     extractDomain: function (url) {
       var match = /\/\/([^\/]+)/.exec(url);
       return match ? match[1] : '';
     },
+    parsePattern: parseRulePattern,
     normalizeDomain: function (input) {
       var raw = String(input || '').trim();
       if (!raw || /[\\\s]/.test(raw)) return '';
-      // Accept bare IPv6 addresses (e.g. ::1) without requiring brackets.
-      if (raw.indexOf('://') < 0 && raw.indexOf('/') < 0 && raw.indexOf('*') < 0 && raw.indexOf('?') < 0) {
-        var firstColon = raw.indexOf(':');
-        if (firstColon >= 0 && firstColon !== raw.lastIndexOf(':') && !raw.startsWith('[')) {
-          var canonV6 = canonicalIPv6(raw);
-          if (canonV6) return canonV6;
-        }
+      if (raw.startsWith('*.') && !hasWildcardChars(raw.slice(2))) {
+        var parsedSub = parseRulePattern(raw);
+        return parsedSub && parsedSub.kind === 'wildcard' && parsedSub.subdomainOf ? parsedSub.normalized : '';
       }
-      try {
-        // Chromium escapes '*' in URL.hostname. Parse only the suffix as a host.
-        const wildcard = raw.startsWith('*.');
-        const address = wildcard ? raw.slice(2) : raw;
-        const url = new URL(address.includes('://') ? address : 'https://' + address);
-        if (!/^https?:$/.test(url.protocol) || url.username || url.password) return '';
-        const rawHost = url.hostname.replace(/\.$/, '');
-        if (!rawHost || rawHost.includes('..') || FORBIDDEN_KEYS[rawHost]) return '';
-        if (/[*%]/.test(rawHost) || (wildcard && (!rawHost.includes('.') || rawHost.startsWith('.')))) return '';
-        if (rawHost.startsWith('[') && rawHost.endsWith(']')) {
-          return url.port ? rawHost + ':' + url.port : rawHost.slice(1, -1);
-        }
-        return (wildcard ? '*.' : '') + rawHost + (url.port ? ':' + url.port : '');
-      } catch {
-        return '';
+      if (raw.indexOf('://') >= 0) {
+        var urlTarget = parseConcreteUrl(raw);
+        return urlTarget ? urlTarget.host : '';
       }
+      if (raw.indexOf('/') >= 0 || raw.indexOf('#') >= 0) {
+        if (parseCidrPattern(raw)) return '';
+        var slashIdx = raw.search(/[\/#]/);
+        var before = raw.slice(0, slashIdx);
+        if (parseIPv4(before) !== null || parseIPv6(before) !== null || /^[0-9.:[\]]+$/.test(before)) return '';
+        var authWithPath = parseHostAuthority(before);
+        return authWithPath ? authWithPath.host : '';
+      }
+      var bare = parseHostAuthority(raw);
+      return bare ? bare.host : '';
     },
     normalizePattern: function (input) {
-      var raw = String(input || '').trim();
-      if (!raw) return '';
-
-      // 1. Regular expression: /pattern/ or /pattern/i
-      if (raw.startsWith('/')) {
-        var parsedRegex = parseRegexPattern(raw);
-        return parsedRegex ? parsedRegex.normalized : '';
-      }
-
-      if (/[\\\s]/.test(raw)) return '';
-
-      // 2. IPv4 or IPv6 CIDR range: e.g. 192.168.0.0/16, 127.0.0.0/8, fc00::/7
-      if (raw.indexOf('://') < 0 && raw.indexOf('/') > 0 && !hasWildcardChars(raw)) {
-        var parsedCidr = parseCidrPattern(raw);
-        if (parsedCidr) return parsedCidr.normalized;
-        // If it looks like an invalid CIDR (IP + / + non-empty suffix without path), reject it.
-        var slashIdx = raw.indexOf('/');
-        var beforeSlash = raw.slice(0, slashIdx);
-        if (parseIPv4(beforeSlash) !== null || parseIPv6(beforeSlash) !== null) {
-          var afterSlash = raw.slice(slashIdx + 1);
-          if (afterSlash && afterSlash.indexOf('/') < 0 && !/^[a-z]/i.test(afterSlash)) return '';
-        }
-      }
-
-      // 3. Wildcard host pattern: *.example.com, 127.*, *.google.*, api-*.example.com, *example.com
-      if (hasWildcardChars(raw)) {
-        var candidate = raw;
-        if (candidate.indexOf('://') >= 0) {
-          if (!/^https?:\/\//i.test(candidate)) return '';
-          candidate = candidate.replace(/^https?:\/\//i, '');
-        }
-        var cut = candidate.search(/[\/#]/);
-        if (cut >= 0) candidate = candidate.slice(0, cut);
-        if (!candidate || /[@%]/.test(candidate)) return '';
-        candidate = candidate.toLowerCase().replace(/\*+/g, '*');
-        var split = splitPatternPort(candidate);
-        var hostPart = split.host.replace(/\.$/, '');
-        var portPart = split.port;
-        if (!hostPart || hostPart.indexOf('..') >= 0 || FORBIDDEN_KEYS[hostPart]) return '';
-        // Reject bare wildcards with no literal character at all (e.g. "*", "?", "*.*").
-        if (!/[a-z0-9]/.test(hostPart)) return '';
-        if (!/^[a-z0-9.*?:\[\]-]+$/.test(hostPart)) return '';
-        if (portPart && !/^[0-9*?]+$/.test(portPart)) return '';
-        if (portPart && /^\d+$/.test(portPart)) {
-          var pnum = Number(portPart);
-          if (pnum < 1 || pnum > 65535) return '';
-        }
-        var rebuilt = split.isBracketed ? '[' + hostPart + ']' : hostPart;
-        return portPart ? rebuilt + ':' + portPart : rebuilt;
-      }
-
-      // 4. Exact domain, IPv4, IPv6, or full URL
-      return Util.normalizeDomain(raw);
+      var parsed = parseRulePattern(input);
+      return parsed ? parsed.normalized : '';
     },
     classifyPattern: function (pattern) {
-      var raw = String(pattern || '').trim();
-      if (!raw) return 'domain';
-      if (raw.startsWith('/') && parseRegexPattern(raw)) return 'regex';
-      if (raw.indexOf('/') > 0 && parseCidrPattern(raw)) return 'cidr';
-      if (hasWildcardChars(raw)) return 'wildcard';
-      var split = splitPatternPort(raw);
-      if (parseIPv4(split.host) !== null || parseIPv6(split.host) !== null) return 'ip';
-      return 'domain';
+      var parsed = parseRulePattern(pattern);
+      if (!parsed) return 'domain';
+      if (parsed.kind === 'regex') return 'regex';
+      if (parsed.kind === 'cidr') return 'cidr';
+      if (parsed.kind === 'wildcard') return 'wildcard';
+      return parsed.ipv4 !== null || parsed.ipv6 !== null ? 'ip' : 'domain';
     },
     parseTarget: function (urlOrDomain) {
       var raw = String(urlOrDomain || '').trim();
       if (!raw) return null;
-      var normalized = Util.normalizeDomain(raw);
-      if (!normalized || hasWildcardChars(normalized)) return null;
-      var split = splitPatternPort(normalized);
-      var hostname = split.host;
-      var port = split.port;
-      var ipv4 = parseIPv4(hostname);
-      var ipv6 = ipv4 === null ? parseIPv6(hostname) : null;
-      var url = /^https?:\/\//i.test(raw)
-        ? raw
-        : 'https://' + (ipv6 !== null ? '[' + hostname + ']' : hostname) + (port ? ':' + port : '') + '/';
+      if (raw.indexOf('://') >= 0) {
+        return parseConcreteUrl(raw);
+      }
+      var bare = parseHostAuthority(raw);
+      if (!bare) return null;
+      var authority = bare.ipv6 !== null ? '[' + bare.hostname + ']' : bare.hostname;
       return {
-        url: url,
-        hostname: hostname,
-        port: port,
-        host: normalized,
-        ipv4: ipv4,
-        ipv6: ipv6,
+        url: 'https://' + authority + (bare.port ? ':' + bare.port : '') + '/',
+        hostname: bare.hostname,
+        port: bare.port,
+        host: bare.host,
+        ipv4: bare.ipv4,
+        ipv6: bare.ipv6,
       };
     },
     matchPattern: function (pattern, targetOrUrl) {
       var target = typeof targetOrUrl === 'string' ? Util.parseTarget(targetOrUrl) : targetOrUrl;
-      if (!pattern || !target) return false;
+      var parsed = parseRulePattern(pattern);
+      if (!parsed || !target) return false;
 
-      // 1. Regex pattern
-      if (pattern.startsWith('/')) {
-        var parsedRegex = parseRegexPattern(pattern);
-        if (!parsedRegex) return false;
-        var re = getCachedRegExp(parsedRegex.body, parsedRegex.flags);
+      if (parsed.kind === 'regex') {
+        var re = getCachedRegExp(parsed.body, parsed.flags);
         if (!re) return false;
-        if (parsedRegex.body.indexOf('://') >= 0) return re.test(target.url);
+        if (parsed.isUrl) return re.test(target.url);
         if (re.test(target.hostname)) return true;
         if (target.port && re.test(target.host)) return true;
         if (target.ipv6 !== null && re.test('[' + target.hostname + ']')) return true;
+        if (target.ipv6 !== null && target.port && re.test('[' + target.hostname + ']:' + target.port)) return true;
         return false;
       }
 
-      // 2. CIDR pattern
-      if (pattern.indexOf('/') > 0) {
-        var cidr = parseCidrPattern(pattern);
-        if (!cidr) return false;
-        if (cidr.version === 4) {
+      if (parsed.kind === 'cidr') {
+        if (parsed.version === 4) {
           if (target.ipv4 === null) return false;
-          var mask = cidr.prefix === 0 ? 0 : (0xffffffff << (32 - cidr.prefix)) >>> 0;
-          return ((target.ipv4 & mask) >>> 0) === ((cidr.ip & mask) >>> 0);
+          var mask = parsed.prefix === 0 ? 0 : (0xffffffff << (32 - parsed.prefix)) >>> 0;
+          return ((target.ipv4 & mask) >>> 0) === ((parsed.ip & mask) >>> 0);
         }
-        if (cidr.version === 6) {
+        if (parsed.version === 6) {
           if (target.ipv6 === null) return false;
-          if (cidr.prefix === 0) return true;
-          var shift = BigInt(128 - cidr.prefix);
-          return (target.ipv6 >> shift) === (cidr.ip >> shift);
+          if (parsed.prefix === 0) return true;
+          var shift = BigInt(128 - parsed.prefix);
+          return (target.ipv6 >> shift) === (parsed.ip >> shift);
         }
         return false;
       }
 
-      // 3. Wildcard pattern
-      if (hasWildcardChars(pattern)) {
-        var pSplit = splitPatternPort(pattern);
-        // Preserve strict subdomain semantics for `*.example.com` (must not match apex or lookalike).
-        if (pSplit.host.startsWith('*.') && !hasWildcardChars(pSplit.host.slice(2))) {
-          var suffix = pSplit.host.slice(2);
-          var hostMatch = target.hostname.length > suffix.length + 1 && target.hostname.endsWith('.' + suffix);
-          if (!hostMatch) return false;
-          if (!pSplit.port) return true;
-          var portRe = getCachedRegExp('^' + globToRegexSource(pSplit.port, '[0-9]') + '$', '');
-          return !!(portRe && target.port && portRe.test(target.port));
-        }
-        var globHostRe = getCachedRegExp('^' + globToRegexSource(pSplit.host, '.') + '$', 'i');
-        if (!globHostRe || !globHostRe.test(target.hostname)) return false;
-        if (!pSplit.port) return true;
-        var globPortRe = getCachedRegExp('^' + globToRegexSource(pSplit.port, '[0-9]') + '$', '');
-        return !!(globPortRe && target.port && globPortRe.test(target.port));
+      if (parsed.kind === 'wildcard') {
+        if (!matchWildcardHostOnly(parsed, target.hostname, target.ipv6 !== null)) return false;
+        if (!parsed.port) return true;
+        var portRe = getCachedRegExp('^' + globToRegexSource(parsed.port, '[0-9]') + '$', '');
+        return !!(portRe && target.port && portRe.test(target.port));
       }
 
-      // 4. Exact host / IP match (port-less pattern matches any port)
-      var exact = splitPatternPort(pattern);
-      if (exact.port && target.port !== exact.port) return false;
-      if (target.hostname === exact.host) return true;
-      if (target.ipv6 !== null) {
-        var patV6 = parseIPv6(exact.host);
-        if (patV6 !== null && patV6 === target.ipv6) return true;
-      }
+      // Concrete host / IP match (port-less pattern matches any port)
+      if (parsed.port && target.port !== parsed.port) return false;
+      if (target.hostname === parsed.hostname) return true;
+      if (target.ipv6 !== null && parsed.ipv6 !== null && target.ipv6 === parsed.ipv6) return true;
       return false;
     },
     findMatchingPattern: function (patterns, targetOrUrl) {
@@ -967,83 +1771,275 @@ globalThis.LocationGuard = (function () {
       return Util.formatPatternList(suggestions);
     },
     patternSpecificity: function (pattern) {
-      if (!pattern) return 0;
-      if (pattern.startsWith('/')) return 100;
-      if (pattern.indexOf('/') > 0) {
-        var cidr = parseCidrPattern(pattern);
-        if (cidr) return 1000 + cidr.prefix * 2;
-      }
-      if (hasWildcardChars(pattern)) {
-        var pSplit = splitPatternPort(pattern);
-        if (pSplit.host.startsWith('*.') && !hasWildcardChars(pSplit.host.slice(2))) {
-          return 1500 + pSplit.host.slice(2).split('.').length * 10 + (pSplit.port ? 5 : 0);
+      var parsed = parseRulePattern(pattern);
+      if (!parsed) return 0;
+      if (parsed.kind === 'regex') return 100;
+      if (parsed.kind === 'cidr') return 1000 + parsed.prefix * 2;
+      if (parsed.kind === 'wildcard') {
+        if (parsed.subdomainOf) {
+          return 1500 + parsed.subdomainOf.split('.').length * 10 + (parsed.port ? 5 : 0);
         }
-        var literalLen = pSplit.host.replace(/[*?]/g, '').length;
-        return 500 + Math.min(400, literalLen * 4) + (pSplit.port ? 5 : 0);
+        var literalLen = parsed.host.replace(/[*?]/g, '').length;
+        return 500 + Math.min(400, literalLen * 4) + (parsed.port ? 5 : 0);
       }
-      var exact = splitPatternPort(pattern);
-      return exact.port ? 2500 : 2000;
+      return parsed.port ? 2500 : 2000;
+    },
+    // Ascending priority comparator shared by JS policy evaluation and DNR rule compilation.
+    // Higher return value = higher priority winner; ties break deterministically by UTF-16 code-unit order.
+    compareRuleKeys: function (a, b) {
+      var diff = Util.patternSpecificity(a) - Util.patternSpecificity(b);
+      if (diff !== 0) return diff;
+      return a < b ? 1 : a > b ? -1 : 0;
     },
     patternToDnrFilter: function (pattern) {
-      if (!pattern) return null;
+      var parsed = parseRulePattern(pattern);
+      if (!parsed) return null;
 
-      // 1. Regex pattern
-      if (pattern.startsWith('/')) {
-        var parsedRegex = parseRegexPattern(pattern);
-        if (!parsedRegex) return null;
-        // Skip JS-only lookarounds or backreferences unsupported by RE2.
-        if (/\(\?[=!<]|\\[1-9]/.test(parsedRegex.body)) return null;
-        var body = parsedRegex.body;
-        var filter;
-        if (body.indexOf('://') >= 0) {
-          filter = body;
-        } else {
-          var anchoredStart = body.startsWith('^');
-          var anchoredEnd = body.endsWith('$') && !body.endsWith('\\$');
-          var inner = body.slice(anchoredStart ? 1 : 0, anchoredEnd ? body.length - 1 : body.length);
-          if (anchoredStart && anchoredEnd) filter = '^https?://(?:' + inner + ')(:[0-9]+)?/';
-          else if (anchoredStart) filter = '^https?://(?:' + inner + ')[^/]*/';
-          else if (anchoredEnd) filter = '^https?://[^/]*(?:' + inner + ')(:[0-9]+)?/';
-          else filter = '^https?://[^/]*(?:' + inner + ')[^/]*/';
-        }
+      if (parsed.kind === 'regex') {
+        var filter = parsed.isUrl
+          ? sanitizeUrlRegexForRe2(parsed.body, parsed.flags)
+          : compileHostRegexToDnr(parsed.body, parsed.flags);
+        if (!filter) return null;
         return {
           regexFilter: filter,
-          isUrlFilterCaseSensitive: parsedRegex.flags.indexOf('i') < 0,
+          isUrlFilterCaseSensitive: parsed.flags.indexOf('i') < 0,
         };
       }
 
-      // 2. CIDR pattern
-      if (pattern.indexOf('/') > 0) {
-        var cidr = parseCidrPattern(pattern);
-        if (!cidr) return null;
-        var hostRegex = cidr.version === 4
-          ? ipv4CidrToHostRegex(cidr.ip, cidr.prefix)
-          : ipv6CidrToHostRegex(cidr.ip, cidr.prefix);
+      if (parsed.kind === 'cidr') {
+        var hostRegex = parsed.version === 4
+          ? ipv4CidrToHostRegex(parsed.ip, parsed.prefix)
+          : ipv6CidrToHostRegex(parsed.ip, parsed.prefix);
         if (!hostRegex) return null;
-        return { regexFilter: '^https?://' + hostRegex + '(:[0-9]+)?/' };
+        return {
+          regexFilter: '^https?://' + hostRegex + '(:[0-9]+)?/',
+          isUrlFilterCaseSensitive: false,
+        };
       }
 
-      // 3. Wildcard pattern
-      if (hasWildcardChars(pattern)) {
-        var pSplit = splitPatternPort(pattern);
-        var portSuffix = pSplit.port
-          ? ':' + globToRegexSource(pSplit.port, '[0-9]')
+      if (parsed.kind === 'wildcard') {
+        var portSuffix = parsed.port
+          ? ':' + globToRegexSource(parsed.port, '[0-9]')
           : '(:[0-9]+)?';
-        if (pSplit.host.startsWith('*.') && !hasWildcardChars(pSplit.host.slice(2))) {
-          var escapedSuffix = escapeRegexLiteral(pSplit.host.slice(2));
-          return { regexFilter: '^https?://([^./:]+\\.)+' + escapedSuffix + portSuffix + '/' };
+        if (parsed.subdomainOf) {
+          var escapedSuffix = escapeRegexLiteral(parsed.subdomainOf);
+          return {
+            regexFilter: '^https?://([^./:]+\\.)+' + escapedSuffix + '\\.?' + portSuffix + '/',
+            isUrlFilterCaseSensitive: false,
+          };
         }
-        var globHost = globToRegexSource(pSplit.host, '[^/:]');
-        return { regexFilter: '^https?://' + globHost + portSuffix + '/' };
+        return {
+          regexFilter: '^https?://' + compileWildcardHostForDnr(parsed.host, parsed.isBracketed) + portSuffix + '/',
+          isUrlFilterCaseSensitive: false,
+        };
       }
 
-      // 4. Exact domain or IP
-      var exact = splitPatternPort(pattern);
-      var hostLiteral = parseIPv6(exact.host) !== null
-        ? '\\[' + escapeRegexLiteral(exact.host) + '\\]'
-        : escapeRegexLiteral(exact.host);
-      var exactPort = exact.port ? ':' + escapeRegexLiteral(exact.port) : '(:[0-9]+)?';
-      return { regexFilter: '^https?://' + hostLiteral + exactPort + '/' };
+      var hostLiteral = parsed.ipv6 !== null
+        ? '\\[' + escapeRegexLiteral(parsed.hostname) + '\\]'
+        : escapeRegexLiteral(parsed.hostname);
+      var optHostDot = parsed.ipv4 === null && parsed.ipv6 === null ? '\\.?' : '';
+      var exactPort = parsed.port ? ':' + escapeRegexLiteral(parsed.port) : '(:[0-9]+)?';
+      return {
+        regexFilter: '^https?://' + hostLiteral + optHostDot + exactPort + '/',
+        isUrlFilterCaseSensitive: false,
+      };
+    },
+    isDnrCompatiblePattern: function (pattern) {
+      return !!Util.patternToDnrFilter(pattern);
+    },
+    // Tri-state DNR intersection: { status: 'ok' | 'disjoint' | 'unsupported', filter }.
+    // Memoized by canonical pattern pair so repeated buildPlan/mutateStorage passes run in O(1).
+    intersectPatternsForDnr: function (whitelistPattern, sitePattern) {
+      var w = parseRulePattern(whitelistPattern);
+      var d = parseRulePattern(sitePattern);
+      if (!w || !d) return { status: 'disjoint', filter: null };
+      var cacheKey = w.normalized + '\n' + d.normalized;
+      var cached = dnrIntersectCache.get(cacheKey);
+      if (cached) return cached;
+      var computed = Util._computeIntersectPatternsForDnr(w, d);
+      if (dnrIntersectCache.size > 4096) dnrIntersectCache.clear();
+      dnrIntersectCache.set(cacheKey, computed);
+      return computed;
+    },
+    _computeIntersectPatternsForDnr: function (w, d) {
+      var wFilter = Util.patternToDnrFilter(w.normalized);
+      var dFilter = Util.patternToDnrFilter(d.normalized);
+      if (!wFilter || !dFilter) return { status: 'unsupported', filter: null };
+      if (w.normalized === d.normalized) return { status: 'ok', filter: dFilter };
+
+      // 1. Concrete host on either side (exact O(1) resolution)
+      if (w.kind === 'host' || d.kind === 'host') {
+        var hostNode = w.kind === 'host' ? w : d;
+        var otherNode = w.kind === 'host' ? d : w;
+        var optDot = hostNode.ipv4 === null && hostNode.ipv6 === null ? '\\.?' : '';
+
+        if (otherNode.kind === 'host') {
+          var sameHost =
+            hostNode.hostname === otherNode.hostname ||
+            (hostNode.ipv6 !== null && hostNode.ipv6 === otherNode.ipv6);
+          if (!sameHost) return { status: 'disjoint', filter: null };
+          var hp = intersectPortSpecs(hostNode.port, otherNode.port);
+          if (hp.status !== 'ok') return { status: hp.status, filter: null };
+          return {
+            status: 'ok',
+            filter: Util.patternToDnrFilter(formatConcreteHostPort(hostNode.hostname, hostNode.ipv6, hp.port)),
+          };
+        }
+
+        if (otherNode.kind === 'cidr') {
+          return Util.matchPattern(otherNode.normalized, hostNode.normalized)
+            ? { status: 'ok', filter: Util.patternToDnrFilter(hostNode.normalized) }
+            : { status: 'disjoint', filter: null };
+        }
+
+        if (otherNode.kind === 'wildcard') {
+          if (!matchWildcardHostOnly(otherNode, hostNode.hostname, hostNode.ipv6 !== null)) {
+            return { status: 'disjoint', filter: null };
+          }
+          var wp = intersectPortSpecs(hostNode.port, otherNode.port);
+          if (wp.status !== 'ok') return { status: wp.status, filter: null };
+          var hLit = hostNode.ipv6 !== null
+            ? '\\[' + escapeRegexLiteral(hostNode.hostname) + '\\]'
+            : escapeRegexLiteral(hostNode.hostname);
+          return {
+            status: 'ok',
+            filter: {
+              regexFilter: '^https?://' + hLit + optDot + wp.regex + '/',
+              isUrlFilterCaseSensitive: false,
+            },
+          };
+        }
+
+        if (otherNode.kind === 'regex') {
+          if (otherNode.isUrl) {
+            return intersectUrlRegexWithHostPattern(otherNode, hostNode);
+          }
+          // Safe DNR host regexes are strictly DNS/IPv4 '^<dnsHost>(:<port>)?$' (never match IPv6).
+          if (hostNode.ipv6 !== null) return { status: 'disjoint', filter: null };
+          if (hostNode.port) {
+            return Util.matchPattern(otherNode.normalized, hostNode.normalized)
+              ? { status: 'ok', filter: Util.patternToDnrFilter(hostNode.normalized) }
+              : { status: 'disjoint', filter: null };
+          }
+          if (Util.matchPattern(otherNode.normalized, hostNode.hostname)) {
+            return { status: 'ok', filter: Util.patternToDnrFilter(hostNode.normalized) };
+          }
+          var alts = splitTopLevelRegexAlternation(otherNode.body);
+          var matchedPortExprs = [];
+          for (var a = 0; a < alts.length; a++) {
+            var sp = splitSafeAnchoredHostRegexBranch(alts[a], otherNode.flags);
+            if (!sp || !sp.portExpr) continue;
+            var hRe = getCachedRegExp('^(?:' + sp.hostExpr + ')$', otherNode.flags);
+            if (hRe && hRe.test(hostNode.hostname)) {
+              matchedPortExprs.push('(?:' + sp.portExpr + ')');
+            }
+          }
+          if (!matchedPortExprs.length) return { status: 'disjoint', filter: null };
+          return {
+            status: 'ok',
+            filter: {
+              regexFilter:
+                '^https?://' +
+                escapeRegexLiteral(hostNode.hostname) +
+                optDot +
+                ':' +
+                (matchedPortExprs.length === 1 ? matchedPortExprs[0] : '(?:' + matchedPortExprs.join('|') + ')') +
+                '/',
+              isUrlFilterCaseSensitive: false,
+            },
+          };
+        }
+      }
+
+      // 2. CIDR vs CIDR
+      if (w.kind === 'cidr' && d.kind === 'cidr') {
+        if (w.version !== d.version) return { status: 'disjoint', filter: null };
+        var minP = Math.min(w.prefix, d.prefix);
+        if (w.version === 4) {
+          var m4 = minP === 0 ? 0 : (0xffffffff << (32 - minP)) >>> 0;
+          if (((w.ip & m4) >>> 0) !== ((d.ip & m4) >>> 0)) return { status: 'disjoint', filter: null };
+        } else if (minP > 0) {
+          var sh6 = BigInt(128 - minP);
+          if ((w.ip >> sh6) !== (d.ip >> sh6)) return { status: 'disjoint', filter: null };
+        }
+        return { status: 'ok', filter: w.prefix >= d.prefix ? wFilter : dFilter };
+      }
+
+      // 3. Subdomain wildcard (*.A) vs Subdomain wildcard (*.B); general wildcards do fast disjoint check or degrade to partial.
+      if (w.kind === 'wildcard' && d.kind === 'wildcard') {
+        var portInter = intersectPortSpecs(w.port, d.port);
+        if (portInter.status === 'disjoint') return { status: 'disjoint', filter: null };
+        var wIpv6Only = w.isBracketed || w.host.indexOf(':') >= 0;
+        var dIpv6Only = d.isBracketed || d.host.indexOf(':') >= 0;
+        if ((wIpv6Only && /[^0-9a-f:*?]/i.test(d.host)) || (dIpv6Only && /[^0-9a-f:*?]/i.test(w.host))) {
+          return { status: 'disjoint', filter: null };
+        }
+        if (w.subdomainOf && d.subdomainOf) {
+          var A = w.subdomainOf;
+          var B = d.subdomainOf;
+          var narrower = A === B || A.endsWith('.' + B) ? A : B.endsWith('.' + A) ? B : null;
+          if (!narrower) return { status: 'disjoint', filter: null };
+          if (portInter.status !== 'ok') return { status: 'unsupported', filter: null };
+          return {
+            status: 'ok',
+            filter: {
+              regexFilter: '^https?://([^./:]+\\.)+' + escapeRegexLiteral(narrower) + '\\.?' + portInter.regex + '/',
+              isUrlFilterCaseSensitive: false,
+            },
+          };
+        }
+        if (w.subdomainOf || d.subdomainOf) {
+          var subN = w.subdomainOf ? w : d;
+          var genN = w.subdomainOf ? d : w;
+          if (genN.isBracketed || genN.host.indexOf(':') >= 0) return { status: 'disjoint', filter: null };
+          var domSuf = '.' + subN.subdomainOf;
+          var gAff = globFixedAffixes(genN.host);
+          if (!domSuf.endsWith(gAff.suffix) && !gAff.suffix.endsWith(domSuf)) {
+            return { status: 'disjoint', filter: null };
+          }
+          return { status: 'unsupported', filter: null };
+        }
+        var ga1 = globFixedAffixes(w.host);
+        var ga2 = globFixedAffixes(d.host);
+        if (
+          (!ga1.prefix.startsWith(ga2.prefix) && !ga2.prefix.startsWith(ga1.prefix)) ||
+          (!ga1.suffix.endsWith(ga2.suffix) && !ga2.suffix.endsWith(ga1.suffix))
+        ) {
+          return { status: 'disjoint', filter: null };
+        }
+        return { status: 'unsupported', filter: null };
+      }
+
+      // 4. Fast disjointness check for CIDR vs non-matching Wildcard
+      if ((w.kind === 'cidr' && d.kind === 'wildcard') || (w.kind === 'wildcard' && d.kind === 'cidr')) {
+        var cNode = w.kind === 'cidr' ? w : d;
+        var gNode = w.kind === 'wildcard' ? w : d;
+        if (cNode.version === 4 && (gNode.isBracketed || /[^0-9.*?]/.test(gNode.host))) {
+          return { status: 'disjoint', filter: null };
+        }
+        if (cNode.version === 6 && /[^0-9a-f:*?]/i.test(gNode.host)) {
+          return { status: 'disjoint', filter: null };
+        }
+        return { status: 'unsupported', filter: null };
+      }
+
+      // 5. Proven concrete-authority URL regex vs Wildcard / CIDR / Host-Regex; all other regex intersections degrade to partial diagnostic.
+      if (w.kind === 'regex' || d.kind === 'regex') {
+        if (w.kind === 'regex' && d.kind === 'regex') {
+          return { status: 'unsupported', filter: null };
+        }
+        var rxNode = w.kind === 'regex' ? w : d;
+        var nonRx = w.kind === 'regex' ? d : w;
+        if (rxNode.isUrl) {
+          return intersectUrlRegexWithHostPattern(rxNode, nonRx);
+        }
+        return { status: 'unsupported', filter: null };
+      }
+
+      return { status: 'unsupported', filter: null };
+    },
+    intersectPatternDnrFilter: function (whitelistPattern, sitePattern) {
+      return Util.intersectPatternsForDnr(whitelistPattern, sitePattern).filter;
     },
     sameCoordinates: function (left, right) {
       if (!left || !right) return false;
@@ -1138,7 +2134,9 @@ globalThis.LocationGuard = (function () {
       var bypassedByMode = null;
 
       if (target) {
-        if (ruleMode === 'blacklist') {
+        if (Util.isSecurityChallengeHost(target.hostname)) {
+          bypassedByMode = 'security';
+        } else if (ruleMode === 'blacklist') {
           var blacklist = Array.isArray(st.blacklistPatterns) ? st.blacklistPatterns : DEFAULT_BLACKLIST_PATTERNS;
           matchedFilterPattern = Util.findMatchingPattern(blacklist, target);
           if (matchedFilterPattern) bypassedByMode = 'blacklist';
@@ -1149,23 +2147,20 @@ globalThis.LocationGuard = (function () {
         }
       }
 
-      // Match per-site rules by specificity: exact host+port > exact host > subdomain wildcard > CIDR > wildcard > regex.
+      // Match per-site rules using the shared deterministic comparator Util.compareRuleKeys
+      // (exact host+port > exact host > subdomain wildcard > CIDR > wildcard > regex; ties by UTF-16 code-unit order).
       var siteRule = null;
       var matchedDomain = '';
       if (!bypassedByMode) {
         var mergedRules = Util.getMergedDomainRules(st);
         if (target) {
-          var bestRank = -1;
-          var keys = Object.keys(mergedRules);
-          for (var i = 0; i < keys.length; i++) {
+          var keys = Object.keys(mergedRules).sort(Util.compareRuleKeys);
+          for (var i = keys.length - 1; i >= 0; i--) {
             var key = keys[i];
             if (Util.matchPattern(key, target)) {
-              var rank = Util.patternSpecificity(key);
-              if (rank > bestRank) {
-                bestRank = rank;
-                siteRule = mergedRules[key];
-                matchedDomain = key;
-              }
+              siteRule = mergedRules[key];
+              matchedDomain = key;
+              break;
             }
           }
         } else if (raw && Object.hasOwn(mergedRules, raw)) {
